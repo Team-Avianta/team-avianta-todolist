@@ -4,38 +4,50 @@
 
 ## Project Overview
 
-Team Avianta is developing a secure, user-friendly To-Do List Web Application that enables users to organise personal lists, manage tasks and track their progress.
+Team Avianta is developing a secure, user-friendly To-Do List Web Application that enables users to organise personal lists, manage tasks and track their productivity.
 
-The project aims to demonstrate collaborative software development, authentication, database integration, data security, and public deployment.
+The project demonstrates collaborative software development, frontend engineering, backend integration, database management, authentication, security and application deployment.
 
 ## Project Status
 
-The Next.js project foundation has been established. Application functionality, backend integration, security, testing, and deployment are currently under development.
+The functional frontend prototype has been implemented using Next.js, React, TypeScript and Tailwind CSS.
+
+The application currently supports list and task management using React state. The Supabase JavaScript SDK has been added as a dependency, while authentication, persistent database storage and security integration are under development.
+
+## Implemented Features
+
+- Create, rename and delete lists.
+- Add, edit and delete tasks.
+- Mark tasks as completed or outstanding.
+- Display completed and outstanding task counts.
+- Validate empty list names and task titles.
+- Confirm list deletion.
+- Display empty-state messages.
+- Responsive mobile and desktop layout.
+
+## Features Under Development
+
+- User registration.
+- Secure login and logout.
+- Supabase authentication.
+- Persistent PostgreSQL database storage.
+- User-specific lists and tasks.
+- Row Level Security (RLS).
+- Public HTTPS deployment.
 
 ## Technology Stack
 
-| Technology | Purpose |
-|---|---|
-| Next.js 16.5.3 | Web application framework |
-| React 19.3.1 | User interface |
-| TypeScript | Type-safe development |
-| Tailwind CSS 4.3.3 | Styling and responsive design |
-| Node.js | Development runtime |
-| npm | Dependency management |
-| Supabase | Planned authentication and backend integration |
-| PostgreSQL | Planned persistent database |
-| Git and GitHub | Version control and collaboration |
-
-## Target Features
-
-- User registration, login and logout.
-- Create, rename and delete personal lists.
-- Add, edit and delete tasks.
-- Mark tasks as completed or outstanding.
-- Display outstanding task counts.
-- Persistent server-side data storage.
-- Secure separation of individual users' data.
-- Responsive mobile and desktop interface.
+| Technology | Version | Purpose |
+|---|---|---|
+| Next.js | 16.5.3 | Web application framework |
+| React | 19.3.1 | User interface |
+| TypeScript | 5.9.3 | Type-safe development |
+| Tailwind CSS | 4.3.3 | Styling and responsive design |
+| Supabase SDK | 2.121.0 | Backend integration |
+| PostgreSQL | Pending integration | Persistent database |
+| Node.js | 24 recommended | Development runtime |
+| npm | — | Dependency management |
+| Git and GitHub | — | Version control and collaboration |
 
 ## Local Installation
 
@@ -44,34 +56,35 @@ The Next.js project foundation has been established. Application functionality, 
 - Git
 - Node.js (version 24 recommended)
 - npm
+- Internet connection
 
-### Installation Steps
-
-Clone the repository:
+### Step 1: Clone the Repository
 
 ```bash
 git clone https://github.com/Team-Avianta/team-avianta-todolist.git
 ```
 
-Navigate into the project directory:
+### Step 2: Navigate into the Project Directory
 
 ```bash
 cd team-avianta-todolist
 ```
 
-Install dependencies:
+### Step 3: Install Dependencies
 
 ```bash
 npm ci
 ```
 
-Start the development server:
+### Step 4: Start the Development Server
 
 ```bash
 npm run dev
 ```
 
-Open http://localhost:3000 in your browser.
+Open the following address in your browser:
+
+http://localhost:3000
 
 ## Available Commands
 
@@ -82,13 +95,26 @@ Open http://localhost:3000 in your browser.
 | npm start | Start production application |
 | npm run lint | Run code quality checks |
 
+## Application Usage
+
+1. Open the application.
+2. Create a new list.
+3. Select a list from the sidebar.
+4. Add tasks to the selected list.
+5. Edit or delete existing tasks.
+6. Mark tasks as completed or outstanding.
+7. Monitor the task count.
+8. Rename or delete lists when necessary.
+
+Authentication and persistent storage will be available after successful backend integration.
+
 ## Database and Authentication
 
-Supabase is the planned backend platform for authentication and PostgreSQL database storage.
+Supabase is the selected backend platform for user authentication and PostgreSQL database storage.
 
-Row Level Security (RLS) will be implemented to ensure users can only access and modify their own information.
+Row Level Security will be implemented to ensure each authenticated user can only access and modify their own lists and tasks.
 
-Environment configuration instructions will be updated after backend integration.
+Environment variable names and database setup instructions will be documented after backend integration.
 
 Confidential credentials must never be committed to GitHub.
 
@@ -101,7 +127,8 @@ The application will undergo:
 - Database persistence testing.
 - User data isolation testing.
 - Mobile and desktop responsiveness testing.
-- Cross-browser testing.
+- Accessibility testing.
+- Cross-browser compatibility testing.
 - Production deployment verification.
 
 ## Deployment
@@ -112,27 +139,28 @@ A public HTTPS application URL will be provided after successful deployment and 
 
 ## Known Issues and Limitations
 
-- The inspected main branch snapshot contains the default Next.js starter interface.
-- The functional frontend requires repository integration.
-- Backend and authentication integration are pending verification.
-- Database security policies require implementation and testing.
-- Production build and browser compatibility require verification.
+- Lists and tasks are currently stored in React state and reset when the page is refreshed.
+- Supabase SDK is installed, but backend connectivity is not implemented in the inspected source.
+- Authentication and database security remain pending.
+- The browser page title retains the default Create Next App metadata.
+- Browser compatibility, accessibility and production build require verification.
 
 This section will be updated as development progresses.
 
 ## Team Members
 
-| Member | Responsibility |
+| Name | Responsibility |
 |---|---|
 | Olisaemeka Ekwenem | Team Lead and Project Coordination |
 | Hope Decardi-Nelson | Technical Lead and Backend Integration |
-| Timothy Oladapo | Quality Assurance and Testing |
+| Timothy Oladapo | Quality Assurance, Testing and Release Review |
 | Kosisochukwu Nwaonyeoma (Jennifer) | Documentation, Frontend Support and Submission Preparation |
-| Chukwuma Akubue | Development Coordination and Submission |
+| Chukwuma Akubue | Project Originator, Development Coordination and Submission |
 
 ## Contribution Guidelines
 
 - Work on separate Git branches.
+- Coordinate before modifying shared files.
 - Submit changes through pull requests.
 - Review changes before merging.
 - Never commit confidential credentials.
