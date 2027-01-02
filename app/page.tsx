@@ -432,6 +432,7 @@ export default function Home() {
               lists.map((list) => (
                 <button
                   key={list.id}
+                  data-testid="list-row"
                   onClick={() => setSelectedId(list.id)}
                   className={`w-full text-left rounded-lg px-3 py-3 text-sm flex justify-between gap-2 ${
                     selectedId === list.id
@@ -495,12 +496,14 @@ export default function Home() {
                 </div>
                 <div className="flex gap-2">
                   <button
+                    data-testid="rename-list"
                     onClick={renameList}
                     className="border rounded-lg px-3 py-2 text-sm hover:bg-slate-50"
                   >
                     Rename
                   </button>
                   <button
+                    data-testid="delete-list"
                     onClick={deleteList}
                     className="border border-red-200 text-red-600 rounded-lg px-3 py-2 text-sm hover:bg-red-50"
                   >
@@ -541,6 +544,7 @@ export default function Home() {
                   selectedList.tasks.map((task) => (
                     <div
                       key={task.id}
+                      data-testid="item-row"
                       className="border rounded-xl p-3 flex items-center gap-3"
                     >
                       <input

@@ -28,11 +28,6 @@ The application supports list and task management with Supabase persistence. Sup
 - Email-confirmation callback and protected app routes.
 - Persistent list and task create, read, update and delete operations.
 
-## Features Under Development
-
-- Live Supabase CRUD and user-isolation testing.
-- Public HTTPS deployment.
-
 ## Technology Stack
 
 | Technology | Version | Purpose |
@@ -97,8 +92,13 @@ http://localhost:3000
 | npm run lint | Run ESLint |
 | npm run format | Format code and configuration files with Prettier |
 | npm run format:check | Check formatting without modifying files |
+| npm run test:e2e | Run live application tests with Playwright |
 
-GitHub Actions runs lint and formatting checks on pushes and pull requests.
+GitHub Actions scans repository history for secrets and runs lint/format checks on pushes and pull requests. Live E2E tests target the deployed URL when its repository secrets and variables are configured.
+
+Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as GitHub repository variables, and `E2E_TEST_EMAIL` and `E2E_TEST_PASSWORD` as repository secrets. `E2E_BASE_URL` is optional and defaults to the deployed application URL. Do not put credentials in workflow files.
+
+The current live suite covers the existing test account and anonymous access. Testing fresh signup end-to-end requires a disposable confirmation inbox or a staging project with confirmations disabled; testing authenticated cross-user isolation requires a second test account.
 
 ## Application Usage
 
@@ -125,26 +125,21 @@ Confidential credentials must never be committed to GitHub.
 
 ## Testing
 
-The application will undergo:
+The automated live suite checks:
 
-- Functional testing.
-- Authentication testing.
-- Database persistence testing.
-- User data isolation testing.
-- Mobile and desktop responsiveness testing.
-- Accessibility testing.
-- Cross-browser compatibility testing.
-- Production deployment verification.
+- Guest route protection and anonymous API access.
+- Required fields, incorrect login credentials, duplicate signup, session persistence, and logout.
+- List and item create/read/update/delete, open counts, completion toggling, and persistence after refresh.
+
+Successful fresh-account signup and authenticated cross-user isolation are not yet verified. They need a disposable confirmation inbox (or confirmation-disabled staging project) and a second test account, respectively.
 
 ## Deployment
 
-Deployment status: Pending verification.
-
-A public HTTPS application URL will be provided after successful deployment and testing.
+The live test suite defaults to https://team-avianta-todolist.vercel.app. Set `E2E_BASE_URL` to target a different deployment.
 
 ## Known Issues and Limitations
 
-- Live Supabase CRUD and cross-user isolation still require verification with project accounts.
+- Authenticated cross-user isolation still requires verification with a second test account.
 - The browser page title retains the default Create Next App metadata.
 - Browser compatibility, accessibility and production build require verification.
 

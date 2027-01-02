@@ -47,7 +47,16 @@ export default function SignupPage() {
       });
 
       if (authError) {
-        setError(authError.message);
+        setError(
+          /already registered|already exists/i.test(authError.message)
+            ? "An account with this email already exists. Please log in."
+            : authError.message,
+        );
+        return;
+      }
+
+      if (data.user?.identities?.length === 0) {
+        setError("An account with this email already exists. Please log in.");
         return;
       }
 
