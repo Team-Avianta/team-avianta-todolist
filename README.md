@@ -101,7 +101,7 @@ http://localhost:3000
 | npm run format:check | Check formatting without modifying files |
 | npm run test:e2e | Run live application tests with Playwright |
 
-GitHub Actions scans repository history for secrets and runs lint/format checks on pushes and pull requests. Live E2E tests target the deployed URL when its repository secrets and variables are configured.
+GitHub Actions scans repository history for secrets and runs lint/format checks on pushes and pull requests. Secret scanning uses the pinned Gitleaks CLI release and verifies its checksum, so no organization license secret is required. Live E2E tests target the deployed URL when its repository secrets and variables are configured.
 
 Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as GitHub repository variables, and `E2E_TEST_EMAIL` and `E2E_TEST_PASSWORD` as repository secrets. `E2E_BASE_URL` is optional and defaults to the deployed application URL. Do not put credentials in workflow files.
 

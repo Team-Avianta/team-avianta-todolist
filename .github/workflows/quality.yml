@@ -18,13 +18,28 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v3
+      - name: Install Gitleaks CLI
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
-          GITLEAKS_ENABLE_COMMENTS: "false"
-          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+          GITLEAKS_VERSION: 8.30.1
+        run: |
+          set -euo pipefail
+          asset="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          release_url="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+
+          curl --fail --silent --show-error --location \
+            "$release_url/$asset" \
+            --output "$RUNNER_TEMP/$asset"
+          curl --fail --silent --show-error --location \
+            "$release_url/gitleaks_${GITLEAKS_VERSION}_checksums.txt" \
+            --output "$RUNNER_TEMP/checksums.txt"
+
+          cd "$RUNNER_TEMP"
+          grep -F " $asset" checksums.txt | sha256sum --check --status
+          tar -xzf "$asset" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Scan full Git history for secrets
+        run: gitleaks git --no-banner --redact --log-opts="--all" .
 
   lint-and-format:
     runs-on: ubuntu-latest
