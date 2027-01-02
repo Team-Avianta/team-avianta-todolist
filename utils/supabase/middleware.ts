@@ -41,5 +41,17 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
+  if (user && pathname === "/login") {
+    const homeUrl = request.nextUrl.clone();
+    homeUrl.pathname = "/";
+    homeUrl.search = "";
+
+    const redirectResponse = NextResponse.redirect(homeUrl);
+    supabaseResponse.cookies.getAll().forEach(({ name, value, ...options }) =>
+      redirectResponse.cookies.set(name, value, options),
+    );
+    return redirectResponse;
+  }
+
   return supabaseResponse;
 }
