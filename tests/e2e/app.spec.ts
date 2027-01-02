@@ -115,7 +115,7 @@ test.describe("live application", () => {
 
     await page.goto("/signup");
     const signupEmail = page.getByLabel("Email");
-    const signupPassword = page.getByLabel("Password");
+    const signupPassword = page.getByLabel("Password", { exact: true });
     const confirmPassword = page.getByLabel("Confirm password");
     await page.getByRole("button", { name: "Sign Up" }).click();
     expect(
@@ -160,7 +160,7 @@ test.describe("live application", () => {
 
     await page.goto("/signup");
     await page.getByLabel("Email").fill(email!);
-    await page.getByLabel("Password").fill(password!);
+    await page.getByLabel("Password", { exact: true }).fill(password!);
     await page.getByLabel("Confirm password").fill(password!);
     await page.getByRole("button", { name: "Sign Up" }).click();
 
@@ -189,6 +189,18 @@ test.describe("live application", () => {
       await page.getByLabel("Email").fill(email!);
       await page.getByLabel("Password").fill(password!);
       await page.getByRole("button", { name: "Log In" }).click();
+
+      await page.waitForFunction(() => {
+        const error = document
+          .querySelector('[role="alert"]')
+          ?.textContent?.trim();
+        return window.location.pathname === "/" || Boolean(error);
+      });
+      const loginAlert = page.getByRole("alert");
+      const loginError = (await loginAlert.count())
+        ? await loginAlert.textContent()
+        : null;
+      if (loginError) throw new Error(`UI login failed: ${loginError}`);
 
       await expect(page).toHaveURL(/\/$/);
       await expect(page.getByRole("button", { name: "Log Out" })).toBeVisible();
@@ -231,13 +243,44 @@ test.describe("live application", () => {
         .getByTestId("item-row")
         .filter({ hasText: itemText });
       const checkbox = refreshedItemRow.getByRole("checkbox");
-      await checkbox.check();
+      await checkbox.click();
+      await page.waitForFunction(() => {
+        const error = document
+          .querySelector('[role="alert"]')
+          ?.textContent?.trim();
+        return (
+          document.body.innerText.includes("0 open · 1 completed") ||
+          Boolean(error)
+        );
+      });
+      const toggleAlert = page.getByRole("alert");
+      const toggleError = (await toggleAlert.count())
+        ? await toggleAlert.textContent()
+        : null;
+      if (toggleError)
+        throw new Error(`Completing task failed: ${toggleError}`);
+      await expect(checkbox).toBeChecked();
       await expect(page.getByText("0 open · 1 completed")).toBeVisible();
       await expect(
         refreshedItemRow.getByText(itemText, { exact: true }),
       ).toHaveClass(/line-through/);
 
-      await checkbox.uncheck();
+      await checkbox.click();
+      await page.waitForFunction(() => {
+        const error = document
+          .querySelector('[role="alert"]')
+          ?.textContent?.trim();
+        return (
+          document.body.innerText.includes("1 open · 0 completed") ||
+          Boolean(error)
+        );
+      });
+      const reopenAlert = page.getByRole("alert");
+      const reopenError = (await reopenAlert.count())
+        ? await reopenAlert.textContent()
+        : null;
+      if (reopenError) throw new Error(`Reopening task failed: ${reopenError}`);
+      await expect(checkbox).not.toBeChecked();
       await expect(page.getByText("1 open · 0 completed")).toBeVisible();
       await expect(
         refreshedItemRow.getByText(itemText, { exact: true }),
