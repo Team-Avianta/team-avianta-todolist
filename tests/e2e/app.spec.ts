@@ -185,18 +185,43 @@ test.describe("live application", () => {
     let listId: string | undefined;
 
     try {
+      const authResponses: string[] = [];
+      page.on("response", (response) => {
+        const path = new URL(response.url()).pathname;
+        if (path.startsWith("/auth/v1/")) {
+          authResponses.push(`${path} ${response.status()}`);
+        }
+      });
+
       await page.goto("/login");
       await page.getByLabel("Email").fill(email!);
       await page.getByLabel("Password").fill(password!);
       await page.getByRole("button", { name: "Log In" }).click();
 
-      await page.waitForFunction(() => {
-        const error = document
-          .querySelector("main p[role='alert']")
-          ?.textContent?.trim();
-        return window.location.pathname === "/" || Boolean(error);
-      });
       const loginAlert = page.locator("main p[role='alert']");
+      try {
+        await page.waitForFunction(
+          () => {
+            const error = document
+              .querySelector("main p[role='alert']")
+              ?.textContent?.trim();
+            return window.location.pathname === "/" || Boolean(error);
+          },
+          null,
+          { timeout: 10_000 },
+        );
+      } catch (error) {
+        const loginError = (await loginAlert.count())
+          ? await loginAlert.textContent()
+          : null;
+        const failure = error instanceof Error ? error.message : String(error);
+        throw new Error(
+          `UI login did not complete at ${new URL(page.url()).pathname}; ` +
+            `error=${loginError ?? "none"}; auth responses=${authResponses.join(", ") || "none"}; ` +
+            failure,
+        );
+      }
+
       const loginError = (await loginAlert.count())
         ? await loginAlert.textContent()
         : null;
