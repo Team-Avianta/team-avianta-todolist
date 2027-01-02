@@ -12,7 +12,7 @@ The project demonstrates collaborative software development, frontend engineerin
 
 The functional frontend prototype has been implemented using Next.js, React, TypeScript and Tailwind CSS.
 
-The application currently supports list and task management using React state. Supabase browser and server client helpers are configured, and Supabase Auth is connected to the login, signup and logout flows. Persistent database storage and Row Level Security policies are still under development.
+The application supports list and task management with Supabase persistence. Supabase Auth is connected to the login, signup and logout flows; database access is scoped by the Row Level Security policies in `schema.sql`.
 
 ## Implemented Features
 
@@ -26,12 +26,11 @@ The application currently supports list and task management using React state. S
 - Responsive mobile and desktop layout.
 - Supabase email/password signup, login and logout.
 - Email-confirmation callback and protected app routes.
+- Persistent list and task create, read, update and delete operations.
 
 ## Features Under Development
 
-- Persistent PostgreSQL database storage.
-- User-specific lists and tasks.
-- Row Level Security (RLS).
+- Live Supabase CRUD and user-isolation testing.
 - Public HTTPS deployment.
 
 ## Technology Stack
@@ -108,13 +107,13 @@ http://localhost:3000
 7. Monitor the task count.
 8. Rename or delete lists when necessary.
 
-After signing up or logging in, the app opens the todo workspace. Lists and tasks currently remain in browser state and reset after a refresh.
+After signing up or logging in, the app opens the todo workspace. Lists and tasks load from Supabase and remain available after a refresh.
 
 ## Database and Authentication
 
 Supabase Auth is connected to the login and signup forms. Email confirmation uses `/auth/callback`, and the root `proxy.ts` refreshes sessions and redirects unauthenticated users to `/login`. Add your local and deployed app URLs (including `/auth/callback`) to the Supabase project's allowed redirect URLs.
 
-Browser and server client helpers are available under `utils/supabase/`. Lists and tasks are still stored in client state, so persistent storage and Row Level Security policies for user-owned data remain to be implemented.
+Browser and server client helpers are available under `utils/supabase/`. The app uses the `public.lists` and `public.items` tables defined in `schema.sql`; their RLS policies scope list and item access to the authenticated owner. The schema must be applied to the Supabase project before using the app.
 
 Environment variable names are listed in `.env.example`. The ignored `.env.local` file contains local project values and should not be committed.
 
@@ -141,9 +140,7 @@ A public HTTPS application URL will be provided after successful deployment and 
 
 ## Known Issues and Limitations
 
-- Lists and tasks are currently stored in React state and reset when the page is refreshed.
-- Todo lists and tasks are not yet stored in Supabase.
-- Row Level Security for user-owned todo data remains pending.
+- Live Supabase CRUD and cross-user isolation still require verification with project accounts.
 - The browser page title retains the default Create Next App metadata.
 - Browser compatibility, accessibility and production build require verification.
 

@@ -6,122 +6,347 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 
 type Task = {
-  id: number;
+  id: string;
   title: string;
   done: boolean;
 };
 
 type TodoList = {
-  id: number;
+  id: string;
   name: string;
   tasks: Task[];
 };
 
+function getErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error) return error.message;
+
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string"
+  ) {
+    return error.message;
+  }
+
+  return fallback;
+}
+
 export default function Home() {
   const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
-  const [lists, setLists] = useState<TodoList[]>([
-    {
-      id: 1,
-      name: "My First List",
-      tasks: [
-        { id: 1, title: "Welcome to Team Avianta To-Do", done: true },
-        { id: 2, title: "Add your first task", done: false },
-        { id: 3, title: "Explore the application", done: false },
-      ],
-    },
-  ]);
+  const [authRevision, setAuthRevision] = useState(0);
+  const [lists, setLists] = useState<TodoList[]>([]);
+  const [isLoadingLists, setIsLoadingLists] = useState(true);
+  const [isCreatingList, setIsCreatingList] = useState(false);
+  const [isCreatingTask, setIsCreatingTask] = useState(false);
+  const [dataError, setDataError] = useState<string | null>(null);
 
-  const [selectedId, setSelectedId] = useState(1);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newList, setNewList] = useState("");
   const [newTask, setNewTask] = useState("");
-  const [editingTask, setEditingTask] = useState<number | null>(null);
+  const [editingTask, setEditingTask] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
 
   useEffect(() => {
     const supabase = createClient();
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsAuthenticated(Boolean(session?.user));
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      const authenticated = Boolean(session?.user);
+      setIsAuthenticated(authenticated);
+
+      if (!authenticated) {
+        setIsLoadingLists(false);
+        setLists([]);
+        setSelectedId(null);
+      } else if (event === "INITIAL_SESSION" || event === "SIGNED_IN") {
+        setIsLoadingLists(true);
+        setDataError(null);
+        setAuthRevision((revision) => revision + 1);
+      }
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    let active = true;
+
+    async function loadLists() {
+      try {
+        const supabase = createClient();
+        const { data: listRows, error: listsError } = await supabase
+          .from("lists")
+          .select("id, name")
+          .order("created_at", { ascending: true });
+
+        if (listsError) throw listsError;
+
+        const { data: itemRows, error: itemsError } = await supabase
+          .from("items")
+          .select("id, list_id, body, is_done")
+          .order("created_at", { ascending: true });
+
+        if (itemsError) throw itemsError;
+
+        const tasksByList = new Map<string, Task[]>();
+        for (const item of itemRows ?? []) {
+          const tasks = tasksByList.get(item.list_id) ?? [];
+          tasks.push({
+            id: item.id,
+            title: item.body,
+            done: item.is_done,
+          });
+          tasksByList.set(item.list_id, tasks);
+        }
+
+        const loadedLists = (listRows ?? []).map((list) => ({
+          id: list.id,
+          name: list.name,
+          tasks: tasksByList.get(list.id) ?? [],
+        }));
+
+        if (!active) return;
+
+        setLists(loadedLists);
+        setSelectedId((currentId) =>
+          loadedLists.some((list) => list.id === currentId)
+            ? currentId
+            : loadedLists[0]?.id ?? null,
+        );
+      } catch (error) {
+        if (active) {
+          setDataError(
+            getErrorMessage(error, "Unable to load your lists. Please try again."),
+          );
+        }
+      } finally {
+        if (active) setIsLoadingLists(false);
+      }
+    }
+
+    void loadLists();
+
+    return () => {
+      active = false;
+    };
+  }, [authRevision, isAuthenticated]);
+
   const selectedList = lists.find((list) => list.id === selectedId);
 
-  function addList() {
+  async function addList() {
     const name = newList.trim();
-    if (!name) return;
-    const list = { id: Date.now(), name, tasks: [] };
-    setLists([...lists, list]);
-    setSelectedId(list.id);
-    setNewList("");
+    if (!name || isCreatingList) return;
+
+    setIsCreatingList(true);
+    setDataError(null);
+
+    try {
+      const { data, error } = await createClient()
+        .from("lists")
+        .insert({ name })
+        .select("id, name")
+        .single();
+
+      if (error) throw error;
+
+      const list = { id: data.id, name: data.name, tasks: [] };
+      setLists((currentLists) => [...currentLists, list]);
+      setSelectedId(list.id);
+      setNewList("");
+    } catch (error) {
+      setDataError(getErrorMessage(error, "Unable to create the list."));
+    } finally {
+      setIsCreatingList(false);
+    }
   }
 
-  function renameList() {
+  async function renameList() {
     if (!selectedList) return;
     const name = window.prompt("Enter the new list name:", selectedList.name);
     if (!name?.trim()) return;
-    setLists(lists.map((list) =>
-      list.id === selectedId ? { ...list, name: name.trim() } : list
-    ));
+
+    const updatedName = name.trim();
+    setDataError(null);
+
+    try {
+      const { error } = await createClient()
+        .from("lists")
+        .update({ name: updatedName })
+        .eq("id", selectedList.id)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      setLists((currentLists) =>
+        currentLists.map((list) =>
+          list.id === selectedList.id ? { ...list, name: updatedName } : list,
+        ),
+      );
+    } catch (error) {
+      setDataError(getErrorMessage(error, "Unable to rename the list."));
+    }
   }
 
-  function deleteList() {
+  async function deleteList() {
     if (!selectedList) return;
     if (!window.confirm(`Delete "${selectedList.name}" and all its tasks?`)) return;
-    const remaining = lists.filter((list) => list.id !== selectedId);
-    setLists(remaining);
-    setSelectedId(remaining[0]?.id ?? 0);
+
+    setDataError(null);
+    try {
+      const { error } = await createClient()
+        .from("lists")
+        .delete()
+        .eq("id", selectedList.id)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      const remaining = lists.filter((list) => list.id !== selectedList.id);
+      setLists(remaining);
+      setSelectedId(remaining[0]?.id ?? null);
+    } catch (error) {
+      setDataError(getErrorMessage(error, "Unable to delete the list."));
+    }
   }
 
-  function addTask() {
+  async function addTask() {
     const title = newTask.trim();
-    if (!title || !selectedList) return;
-    setLists(lists.map((list) =>
-      list.id === selectedId
-        ? { ...list, tasks: [...list.tasks, { id: Date.now(), title, done: false }] }
-        : list
-    ));
-    setNewTask("");
+    if (!title || !selectedList || isCreatingTask) return;
+
+    setIsCreatingTask(true);
+    setDataError(null);
+
+    try {
+      const { data, error } = await createClient()
+        .from("items")
+        .insert({ list_id: selectedList.id, body: title })
+        .select("id, list_id, body, is_done")
+        .single();
+
+      if (error) throw error;
+
+      setLists((currentLists) =>
+        currentLists.map((list) =>
+          list.id === data.list_id
+            ? {
+                ...list,
+                tasks: [
+                  ...list.tasks,
+                  { id: data.id, title: data.body, done: data.is_done },
+                ],
+              }
+            : list,
+        ),
+      );
+      setNewTask("");
+    } catch (error) {
+      setDataError(getErrorMessage(error, "Unable to add the task."));
+    } finally {
+      setIsCreatingTask(false);
+    }
   }
 
-  function toggleTask(taskId: number) {
-    setLists(lists.map((list) =>
-      list.id === selectedId
-        ? {
-            ...list,
-            tasks: list.tasks.map((task) =>
-              task.id === taskId ? { ...task, done: !task.done } : task
-            ),
-          }
-        : list
-    ));
+  async function toggleTask(taskId: string) {
+    const task = selectedList?.tasks.find((currentTask) => currentTask.id === taskId);
+    if (!task) return;
+
+    const isDone = !task.done;
+    setDataError(null);
+
+    try {
+      const { error } = await createClient()
+        .from("items")
+        .update({ is_done: isDone })
+        .eq("id", taskId)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      setLists((currentLists) =>
+        currentLists.map((list) =>
+          list.id === selectedId
+            ? {
+                ...list,
+                tasks: list.tasks.map((currentTask) =>
+                  currentTask.id === taskId
+                    ? { ...currentTask, done: isDone }
+                    : currentTask,
+                ),
+              }
+            : list,
+        ),
+      );
+    } catch (error) {
+      setDataError(getErrorMessage(error, "Unable to update the task."));
+    }
   }
 
-  function deleteTask(taskId: number) {
-    setLists(lists.map((list) =>
-      list.id === selectedId
-        ? { ...list, tasks: list.tasks.filter((task) => task.id !== taskId) }
-        : list
-    ));
+  async function deleteTask(taskId: string) {
+    setDataError(null);
+
+    try {
+      const { error } = await createClient()
+        .from("items")
+        .delete()
+        .eq("id", taskId)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      setLists((currentLists) =>
+        currentLists.map((list) =>
+          list.id === selectedId
+            ? {
+                ...list,
+                tasks: list.tasks.filter((task) => task.id !== taskId),
+              }
+            : list,
+        ),
+      );
+    } catch (error) {
+      setDataError(getErrorMessage(error, "Unable to delete the task."));
+    }
   }
 
-  function saveTask(taskId: number) {
-    if (!editText.trim()) return;
-    setLists(lists.map((list) =>
-      list.id === selectedId
-        ? {
-            ...list,
-            tasks: list.tasks.map((task) =>
-              task.id === taskId ? { ...task, title: editText.trim() } : task
-            ),
-          }
-        : list
-    ));
-    setEditingTask(null);
+  async function saveTask(taskId: string) {
+    const title = editText.trim();
+    if (!title) return;
+
+    setDataError(null);
+    try {
+      const { error } = await createClient()
+        .from("items")
+        .update({ body: title })
+        .eq("id", taskId)
+        .select("id")
+        .single();
+
+      if (error) throw error;
+
+      setLists((currentLists) =>
+        currentLists.map((list) =>
+          list.id === selectedId
+            ? {
+                ...list,
+                tasks: list.tasks.map((task) =>
+                  task.id === taskId ? { ...task, title } : task,
+                ),
+              }
+            : list,
+        ),
+      );
+      setEditingTask(null);
+    } catch (error) {
+      setDataError(getErrorMessage(error, "Unable to save the task."));
+    }
   }
 
   async function handleLogout() {
@@ -192,39 +417,60 @@ export default function Home() {
           <h2 className="font-bold text-lg mb-4">My Lists</h2>
 
           <div className="space-y-2">
-            {lists.map((list) => (
-              <button
-                key={list.id}
-                onClick={() => setSelectedId(list.id)}
-                className={`w-full text-left rounded-lg px-3 py-3 text-sm flex justify-between gap-2 ${
-                  selectedId === list.id
-                    ? "bg-blue-600 text-white"
-                    : "bg-slate-50 hover:bg-slate-100"
-                }`}
-              >
-                <span className="truncate">{list.name}</span>
-                <span>{list.tasks.filter((task) => !task.done).length}</span>
-              </button>
-            ))}
+            {isLoadingLists ? (
+              <p className="text-sm text-slate-500">Loading lists...</p>
+            ) : (
+              lists.map((list) => (
+                <button
+                  key={list.id}
+                  onClick={() => setSelectedId(list.id)}
+                  className={`w-full text-left rounded-lg px-3 py-3 text-sm flex justify-between gap-2 ${
+                    selectedId === list.id
+                      ? "bg-blue-600 text-white"
+                      : "bg-slate-50 hover:bg-slate-100"
+                  }`}
+                >
+                  <span className="truncate">{list.name}</span>
+                  <span>{list.tasks.filter((task) => !task.done).length}</span>
+                </button>
+              ))
+            )}
           </div>
 
           <div className="mt-5 border-t pt-5">
             <label className="block text-sm font-semibold mb-2">Create a list</label>
             <input
               value={newList}
+              maxLength={100}
+              disabled={isLoadingLists || isCreatingList}
               onChange={(event) => setNewList(event.target.value)}
-              onKeyDown={(event) => event.key === "Enter" && addList()}
+              onKeyDown={(event) => event.key === "Enter" && void addList()}
               placeholder="List name"
               className="w-full border rounded-lg px-3 py-2 text-sm mb-2"
             />
-            <button onClick={addList} className="w-full bg-slate-900 text-white rounded-lg py-2 text-sm hover:bg-slate-700">
-              + Create List
+            <button
+              onClick={() => void addList()}
+              disabled={isLoadingLists || isCreatingList || !newList.trim()}
+              className="w-full bg-slate-900 text-white rounded-lg py-2 text-sm hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isCreatingList ? "Creating..." : "+ Create List"}
             </button>
           </div>
         </aside>
 
         <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-7">
-          {selectedList ? (
+          {dataError && (
+            <p
+              role="alert"
+              className="mb-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            >
+              {dataError}
+            </p>
+          )}
+
+          {isLoadingLists ? (
+            <p className="py-16 text-center text-slate-500">Loading your lists...</p>
+          ) : selectedList ? (
             <>
               <div className="flex flex-wrap justify-between items-start gap-3 mb-6">
                 <div>
@@ -247,18 +493,23 @@ export default function Home() {
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
-                  addTask();
+                  void addTask();
                 }}
                 className="flex flex-col sm:flex-row gap-2 mb-6"
               >
                 <input
                   value={newTask}
+                  maxLength={500}
                   onChange={(event) => setNewTask(event.target.value)}
                   placeholder="What do you need to do?"
                   className="flex-1 border rounded-lg px-4 py-3"
                 />
-                <button type="submit" className="bg-blue-600 text-white rounded-lg px-6 py-3 font-medium hover:bg-blue-700">
-                  Add Task
+                <button
+                  type="submit"
+                  disabled={isCreatingTask || !newTask.trim()}
+                  className="bg-blue-600 text-white rounded-lg px-6 py-3 font-medium hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isCreatingTask ? "Adding..." : "Add Task"}
                 </button>
               </form>
 
