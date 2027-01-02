@@ -101,11 +101,11 @@ http://localhost:3000
 | npm run format:check | Check formatting without modifying files |
 | npm run test:e2e | Run live application tests with Playwright |
 
-GitHub Actions scans repository history for secrets and runs lint/format checks on pushes and pull requests. Secret scanning uses the pinned Gitleaks CLI release and verifies its checksum, so no organization license secret is required. Live E2E tests target the deployed URL when its repository secrets and variables are configured.
+GitHub Actions scans repository history for secrets and runs lint/format checks on pushes and pull requests. Secret scanning uses the pinned Gitleaks CLI release and verifies its checksum, so no organization license secret is required.
 
-Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as GitHub repository variables. Add `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`, `E2E_SECOND_TEST_EMAIL`, and `E2E_SECOND_TEST_PASSWORD` as repository secrets for two distinct accounts. `E2E_BASE_URL` is optional and defaults to the deployed application URL. Do not put credentials in workflow files.
+Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as GitHub repository variables. For the full authenticated E2E suite, add `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`, `E2E_SECOND_TEST_EMAIL`, and `E2E_SECOND_TEST_PASSWORD` as secrets for two distinct accounts. `E2E_BASE_URL` defaults to the Team Avianta deployment in the official repository; forks must set it to their own deployed application. Do not put credentials in workflow files.
 
-The live suite includes mutual read, update and delete checks for lists and items using the two accounts. The live E2E job skips fork-originated PRs because GitHub withholds repository secrets from them; it runs on trusted pushes and same-repository PRs. Cross-user isolation remains unverified until that job passes. Fresh-account signup still requires a disposable confirmation inbox or a staging project with confirmations disabled.
+Pushes and same-repository PRs run the full authenticated suite in either the official repository or a fork when its configuration is present. Fork-originated PRs build and smoke-test the submitted app locally without account credentials; GitHub withholds secrets from those runs. Those smoke tests cover guest route protection and required login/signup fields, not authenticated behavior. Cross-user isolation remains unverified until the full two-account suite passes. Fresh-account signup still requires a disposable confirmation inbox or a staging project with confirmations disabled.
 
 ## Application Usage
 

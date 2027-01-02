@@ -184,7 +184,9 @@ The required variables are `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_
 
 The repository currently excludes .env files through its .gitignore configuration.
 
-The trusted live E2E job also requires the repository secrets `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`, `E2E_SECOND_TEST_EMAIL`, and `E2E_SECOND_TEST_PASSWORD`. Its two account email values must belong to distinct Supabase users. The job deliberately skips fork-originated PRs because GitHub withholds repository secrets from those runs.
+The full live E2E job requires the repository secrets `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`, `E2E_SECOND_TEST_EMAIL`, and `E2E_SECOND_TEST_PASSWORD`. Its two accounts must resolve to distinct Supabase users. In a fork, also set `E2E_BASE_URL` to that fork's deployment and configure its Supabase project variables.
+
+Pushes and same-repository PRs can run the full suite in the official repository or a configured fork. Fork-originated PRs cannot receive repository secrets, so a separate job builds their submitted app and runs only guest-route and required-field smoke tests without credentials.
 
 ## 10. Frontend Review Findings
 
@@ -252,7 +254,7 @@ The final application must:
 
 ## 14. Source Review
 
-The deployed application has been manually exercised with one authenticated account, including session persistence after refresh and list/item operations. The live E2E suite was previously commented out because its required GitHub test-account secrets and Supabase variables were not configured. It is now enabled for trusted runs; fork-originated PRs skip it to avoid exposing credentials. Two-account RLS behavior remains unverified until the live suite passes with two distinct account credentials.
+The deployed application has been manually exercised with one authenticated account, including session persistence after refresh and list/item operations. The live E2E suite was previously commented out because its required GitHub test-account secrets and Supabase variables were not configured. It now runs for trusted pushes and same-repository PRs; fork-originated PRs run only credential-free smoke checks to avoid exposing account credentials. Two-account RLS behavior remains unverified until the full live suite passes with two distinct accounts.
 
 ---
 

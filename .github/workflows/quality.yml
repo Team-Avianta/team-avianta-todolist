@@ -62,20 +62,19 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
-  # Live E2E tests use protected repository credentials and are not run on fork PRs.
+  # Full E2E tests use repository credentials and only run in a trusted repository context.
   live-e2e:
-    name: Test live application
+    name: Test live application with authenticated accounts
     runs-on: ubuntu-latest
     needs:
       - secret-scan
       - lint-and-format
     if: >-
-      github.repository == 'Team-Avianta/team-avianta-todolist' &&
       (github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name == github.repository)
     timeout-minutes: 20
     env:
-      E2E_BASE_URL: ${{ vars.E2E_BASE_URL || 'https://team-avianta-todolist.vercel.app' }}
+      E2E_BASE_URL: ${{ vars.E2E_BASE_URL || (github.repository == 'Team-Avianta/team-avianta-todolist' && 'https://team-avianta-todolist.vercel.app') || '' }}
       E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
       E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
       E2E_SECOND_TEST_EMAIL: ${{ secrets.E2E_SECOND_TEST_EMAIL }}
@@ -98,7 +97,7 @@ jobs:
       - name: Require live test configuration
         shell: bash
         run: |
-          for name in E2E_TEST_EMAIL E2E_TEST_PASSWORD E2E_SECOND_TEST_EMAIL E2E_SECOND_TEST_PASSWORD NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; do
+          for name in E2E_BASE_URL E2E_TEST_EMAIL E2E_TEST_PASSWORD E2E_SECOND_TEST_EMAIL E2E_SECOND_TEST_PASSWORD NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; do
             if [[ -z "${!name}" ]]; then
               echo "::error::Configure $name in GitHub Actions before running live E2E tests."
               exit 1
@@ -124,3 +123,64 @@ jobs:
             echo "- Check the test step result before treating cross-user isolation as validated; schema policy definitions alone do not prove enforcement."
             echo "- Fresh-account signup remains unverified without a disposable confirmation inbox or confirmation-disabled staging project."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  fork-pr-smoke:
+    name: Smoke-test fork application without credentials
+    runs-on: ubuntu-latest
+    needs:
+      - secret-scan
+      - lint-and-format
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name != github.repository
+    timeout-minutes: 20
+    env:
+      E2E_BASE_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Check out fork PR code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Require public Supabase configuration
+        shell: bash
+        run: |
+          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Configure the public $name repository variable for the PR's target repository."
+              exit 1
+            fi
+          done
+
+      - name: Build fork PR application
+        run: npm run build
+
+      - name: Start fork PR application
+        run: |
+          npm start > "$RUNNER_TEMP/fork-app.log" 2>&1 &
+          for attempt in {1..30}; do
+            if curl --silent --fail http://127.0.0.1:3000/login > /dev/null; then
+              echo "Fork PR application is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/fork-app.log"
+          exit 1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run credential-free browser smoke tests
+        run: npm run test:e2e -- --grep 'redirects signed-out visitors|requires login and signup fields'
