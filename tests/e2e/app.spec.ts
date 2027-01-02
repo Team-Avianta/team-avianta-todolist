@@ -244,8 +244,22 @@ test.describe("live application", () => {
       );
       await expect(page.getByText("0 open · 0 completed")).toBeVisible();
 
-      await page.once("dialog", (dialog) => dialog.accept());
       await page.getByTestId("delete-list").click();
+      const deleteConfirmation = page.getByRole("alertdialog");
+      await expect(deleteConfirmation).toBeVisible();
+      await expect(deleteConfirmation).toContainText(
+        `Delete "${renamedListName}" and all its tasks?`,
+      );
+      await deleteConfirmation.getByRole("button", { name: "Cancel" }).click();
+      await expect(
+        page.getByTestId("list-row").filter({ hasText: renamedListName }),
+      ).toHaveCount(1);
+
+      await page.getByTestId("delete-list").click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Delete list" })
+        .click();
       await expect(
         page.getByTestId("list-row").filter({ hasText: renamedListName }),
       ).toHaveCount(0);

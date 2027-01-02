@@ -10,9 +10,14 @@ The project demonstrates collaborative software development, frontend engineerin
 
 ## Project Status
 
-The functional frontend prototype has been implemented using Next.js, React, TypeScript and Tailwind CSS.
+The application is deployed on Vercel and uses Supabase for authentication and persistent PostgreSQL data. Row Level Security policies scope list and task access to the signed-in owner.
 
-The application supports list and task management with Supabase persistence. Supabase Auth is connected to the login, signup and logout flows; database access is scoped by the Row Level Security policies in `schema.sql`.
+## Judge Quick Start
+
+- **Live application:** [team-avianta-todolist.vercel.app](https://team-avianta-todolist.vercel.app)
+- **Main repository:** [Team-Avianta/team-avianta-todolist](https://github.com/Team-Avianta/team-avianta-todolist) (public)
+- **Demo data:** The test account has a `Judge Demo - Project Launch` list with one open task (`Review the launch checklist`) and one completed task (`Set up the project workspace`).
+- **Test credentials:** Share the supplied test account email and password with judges privately. Do not put the password in this public repository.
 
 ## Implemented Features
 
@@ -38,7 +43,9 @@ The application supports list and task management with Supabase persistence. Sup
 | Tailwind CSS | 4.3.3 | Styling and responsive design |
 | Supabase SDK | 2.121.0 | Backend integration |
 | `@supabase/ssr` | 0.12.7 | Supabase clients and cookie-based sessions |
-| PostgreSQL | Pending integration | Persistent database |
+| PostgreSQL (Supabase) | — | Persistent database with Row Level Security |
+| Vercel | — | Production hosting |
+| Playwright | 1.58.0 | Live browser tests |
 | Node.js | 24 recommended | Development runtime |
 | npm | — | Dependency management |
 | Git and GitHub | — | Version control and collaboration |
@@ -76,7 +83,7 @@ npm ci
 npm run dev
 ```
 
-The repository includes an ignored `.env.local` with the Supabase project URL and publishable key. Supply your own values for `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` if needed; do not commit environment files.
+Create a local `.env.local` containing `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from your Supabase project. This ignored file is not included in a public clone; do not commit environment files or credentials.
 
 Open the following address in your browser:
 
@@ -94,11 +101,11 @@ http://localhost:3000
 | npm run format:check | Check formatting without modifying files |
 | npm run test:e2e | Run live application tests with Playwright |
 
-GitHub Actions scans repository history for secrets and runs lint/format checks on pushes and pull requests. Live E2E tests target the deployed URL when its repository secrets and variables are configured.
+GitHub Actions scans repository history for secrets and runs lint/format checks on pushes and pull requests. Secret scanning uses the pinned Gitleaks CLI release and verifies its checksum, so no organization license secret is required. Live E2E tests target the deployed URL when its repository secrets and variables are configured.
 
 Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as GitHub repository variables, and `E2E_TEST_EMAIL` and `E2E_TEST_PASSWORD` as repository secrets. `E2E_BASE_URL` is optional and defaults to the deployed application URL. Do not put credentials in workflow files.
 
-The current live suite covers the existing test account and anonymous access. Testing fresh signup end-to-end requires a disposable confirmation inbox or a staging project with confirmations disabled; testing authenticated cross-user isolation requires a second test account.
+The live suite covers the existing test account and anonymous access. Testing fresh signup end-to-end requires a disposable confirmation inbox or a staging project with confirmations disabled; testing authenticated cross-user isolation requires a second test account.
 
 ## Application Usage
 
@@ -135,15 +142,13 @@ Successful fresh-account signup and authenticated cross-user isolation are not y
 
 ## Deployment
 
-The live test suite defaults to https://team-avianta-todolist.vercel.app. Set `E2E_BASE_URL` to target a different deployment.
+The production application is hosted on Vercel at [https://team-avianta-todolist.vercel.app](https://team-avianta-todolist.vercel.app). The live test suite defaults to this URL; set `E2E_BASE_URL` to target a different deployment.
 
 ## Known Issues and Limitations
 
 - Authenticated cross-user isolation still requires verification with a second test account.
-- The browser page title retains the default Create Next App metadata.
-- Browser compatibility, accessibility and production build require verification.
-
-This section will be updated as development progresses.
+- Successful signup with a fresh account still requires a disposable confirmation inbox or a confirmation-disabled staging project.
+- A demo video has not been recorded.
 
 ## Team Members
 
