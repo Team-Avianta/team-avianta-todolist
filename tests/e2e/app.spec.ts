@@ -4,7 +4,12 @@ import { randomUUID } from "node:crypto";
 
 const email = process.env.E2E_TEST_EMAIL;
 const password = process.env.E2E_TEST_PASSWORD;
+const secondEmail = process.env.E2E_SECOND_TEST_EMAIL;
+const secondPassword = process.env.E2E_SECOND_TEST_PASSWORD;
 const hasTestAccount = Boolean(email && password);
+const hasTwoTestAccounts = Boolean(
+  email && password && secondEmail && secondPassword,
+);
 const hasSupabaseConfig = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL &&
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -29,19 +34,51 @@ function createSupabaseClient() {
   });
 }
 
-async function createAuthenticatedSupabaseClient() {
-  if (!email || !password) {
+async function createAuthenticatedSupabaseClient(
+  accountEmail = email,
+  accountPassword = password,
+) {
+  if (!accountEmail || !accountPassword) {
     throw new Error("E2E test account credentials are required.");
   }
 
   const supabase = createSupabaseClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await supabase.auth.signInWithPassword({
+    email: accountEmail,
+    password: accountPassword,
+  });
 
   if (error)
     throw new Error(
-      `Could not authenticate E2E test account: ${error.message}`,
+      `Could not authenticate E2E account ${accountEmail}: ${error.message}`,
     );
   return supabase;
+}
+
+function expectAuthorizationDenied(
+  error: { code: string; message: string } | null,
+  operation: string,
+) {
+  expect(error, `${operation} should be rejected`).not.toBeNull();
+  expect(
+    error?.code,
+    `${operation} should be a PostgreSQL authorization error`,
+  ).toBe("42501");
+  expect(error?.message).toMatch(/permission denied|row-level security/i);
+}
+
+function expectRlsFiltered(
+  result: { data: unknown[] | null; error: unknown },
+  operation: string,
+) {
+  expect(
+    result.error,
+    `${operation} should not return a database error`,
+  ).toBeNull();
+  expect(
+    result.data,
+    `${operation} must not expose another user's row`,
+  ).toEqual([]);
 }
 
 test.describe("live application", () => {
@@ -173,20 +210,6 @@ test.describe("live application", () => {
       if (listError) throw listError;
       listId = list.id;
 
-      const { data: anonymousRows, error: anonymousReadError } =
-        await createSupabaseClient()
-          .from("lists")
-          .select("id")
-          .eq("id", listId);
-      expect(anonymousReadError !== null || anonymousRows?.length === 0).toBe(
-        true,
-      );
-
-      const { error: anonymousWriteError } = await createSupabaseClient()
-        .from("lists")
-        .insert({ name: `anon-${randomUUID()}` });
-      expect(anonymousWriteError).not.toBeNull();
-
       const listRow = page
         .getByTestId("list-row")
         .filter({ hasText: listName });
@@ -274,7 +297,7 @@ test.describe("live application", () => {
     }
   });
 
-  test("blocks anonymous REST API access to list rows", async () => {
+  test("rejects anonymous REST API access with authorization errors", async () => {
     test.skip(
       !hasTestAccount || !hasSupabaseConfig,
       "Configure E2E account secrets and Supabase repository variables.",
@@ -298,15 +321,208 @@ test.describe("live application", () => {
         .select("id")
         .eq("id", listId);
 
-      expect(readError !== null || data?.length === 0).toBe(true);
+      if (readError) {
+        expectAuthorizationDenied(readError, "Anonymous list read");
+      } else {
+        expect(data).toEqual([]);
+      }
 
       const { error: writeError } = await createSupabaseClient()
         .from("lists")
         .insert({ name: `anon-${randomUUID()}` });
-      expect(writeError).not.toBeNull();
+      expectAuthorizationDenied(writeError, "Anonymous list write");
     } finally {
       if (listId) await owner.from("lists").delete().eq("id", listId);
       await owner.auth.signOut();
+    }
+  });
+
+  test("isolates lists and items between two authenticated users", async () => {
+    test.skip(
+      !hasTwoTestAccounts,
+      "Configure separate E2E_TEST_* and E2E_SECOND_TEST_* accounts.",
+    );
+    expect(secondEmail?.trim().toLowerCase()).not.toBe(
+      email?.trim().toLowerCase(),
+    );
+
+    const userA = await createAuthenticatedSupabaseClient();
+    const userB = await createAuthenticatedSupabaseClient(
+      secondEmail,
+      secondPassword,
+    );
+    const suffix = randomUUID();
+    const listAName = `e2e-owner-a-${suffix}`;
+    const listBName = `e2e-owner-b-${suffix}`;
+    const itemABody = `e2e-item-a-${suffix}`;
+    const itemBBody = `e2e-item-b-${suffix}`;
+    let listAId: string | undefined;
+    let listBId: string | undefined;
+    let itemAId: string | undefined;
+    let itemBId: string | undefined;
+
+    try {
+      const { data: userAData, error: userAIdentityError } =
+        await userA.auth.getUser();
+      if (userAIdentityError) throw userAIdentityError;
+      if (!userAData.user) throw new Error("User A's session has no user.");
+
+      const { data: userBData, error: userBIdentityError } =
+        await userB.auth.getUser();
+      if (userBIdentityError) throw userBIdentityError;
+      if (!userBData.user) throw new Error("User B's session has no user.");
+      expect(userAData.user.id).not.toBe(userBData.user.id);
+
+      const { data: listA, error: listAError } = await userA
+        .from("lists")
+        .insert({ name: listAName })
+        .select("id")
+        .single();
+      if (listAError) throw listAError;
+      if (!listA) throw new Error("User A's test list was not created.");
+      listAId = listA.id;
+
+      const { data: itemA, error: itemAError } = await userA
+        .from("items")
+        .insert({ list_id: listAId, body: itemABody })
+        .select("id")
+        .single();
+      if (itemAError) throw itemAError;
+      if (!itemA) throw new Error("User A's test item was not created.");
+      itemAId = itemA.id;
+
+      const { data: listB, error: listBError } = await userB
+        .from("lists")
+        .insert({ name: listBName })
+        .select("id")
+        .single();
+      if (listBError) throw listBError;
+      if (!listB) throw new Error("User B's test list was not created.");
+      listBId = listB.id;
+
+      const { data: itemB, error: itemBError } = await userB
+        .from("items")
+        .insert({ list_id: listBId, body: itemBBody })
+        .select("id")
+        .single();
+      if (itemBError) throw itemBError;
+      if (!itemB) throw new Error("User B's test item was not created.");
+      itemBId = itemB.id;
+
+      expectRlsFiltered(
+        await userA.from("lists").select("id").eq("id", listBId),
+        "User A reading User B's list",
+      );
+      expectRlsFiltered(
+        await userA.from("items").select("id").eq("id", itemBId),
+        "User A reading User B's item",
+      );
+      expectRlsFiltered(
+        await userA
+          .from("lists")
+          .update({ name: `${listBName}-changed-by-a` })
+          .eq("id", listBId)
+          .select("id"),
+        "User A updating User B's list",
+      );
+      expectRlsFiltered(
+        await userA
+          .from("items")
+          .update({ body: `${itemBBody}-changed-by-a`, is_done: true })
+          .eq("id", itemBId)
+          .select("id"),
+        "User A updating User B's item",
+      );
+      expectRlsFiltered(
+        await userA.from("lists").delete().eq("id", listBId).select("id"),
+        "User A deleting User B's list",
+      );
+      expectRlsFiltered(
+        await userA.from("items").delete().eq("id", itemBId).select("id"),
+        "User A deleting User B's item",
+      );
+
+      expectRlsFiltered(
+        await userB.from("lists").select("id").eq("id", listAId),
+        "User B reading User A's list",
+      );
+      expectRlsFiltered(
+        await userB.from("items").select("id").eq("id", itemAId),
+        "User B reading User A's item",
+      );
+      expectRlsFiltered(
+        await userB
+          .from("lists")
+          .update({ name: `${listAName}-changed-by-b` })
+          .eq("id", listAId)
+          .select("id"),
+        "User B updating User A's list",
+      );
+      expectRlsFiltered(
+        await userB
+          .from("items")
+          .update({ body: `${itemABody}-changed-by-b`, is_done: true })
+          .eq("id", itemAId)
+          .select("id"),
+        "User B updating User A's item",
+      );
+      expectRlsFiltered(
+        await userB.from("lists").delete().eq("id", listAId).select("id"),
+        "User B deleting User A's list",
+      );
+      expectRlsFiltered(
+        await userB.from("items").delete().eq("id", itemAId).select("id"),
+        "User B deleting User A's item",
+      );
+
+      const { data: ownListA, error: ownListAError } = await userA
+        .from("lists")
+        .select("name")
+        .eq("id", listAId)
+        .single();
+      if (ownListAError) throw ownListAError;
+      expect(ownListA.name).toBe(listAName);
+
+      const { data: ownItemA, error: ownItemAError } = await userA
+        .from("items")
+        .select("body, is_done")
+        .eq("id", itemAId)
+        .single();
+      if (ownItemAError) throw ownItemAError;
+      expect(ownItemA).toEqual({ body: itemABody, is_done: false });
+
+      const { data: ownListB, error: ownListBError } = await userB
+        .from("lists")
+        .select("name")
+        .eq("id", listBId)
+        .single();
+      if (ownListBError) throw ownListBError;
+      expect(ownListB.name).toBe(listBName);
+
+      const { data: ownItemB, error: ownItemBError } = await userB
+        .from("items")
+        .select("body, is_done")
+        .eq("id", itemBId)
+        .single();
+      if (ownItemBError) throw ownItemBError;
+      expect(ownItemB).toEqual({ body: itemBBody, is_done: false });
+    } finally {
+      const cleanupResults = await Promise.all([
+        listAId
+          ? userA.from("lists").delete().eq("id", listAId)
+          : Promise.resolve({ error: null }),
+        listBId
+          ? userB.from("lists").delete().eq("id", listBId)
+          : Promise.resolve({ error: null }),
+      ]);
+      const signOutResults = await Promise.all([
+        userA.auth.signOut(),
+        userB.auth.signOut(),
+      ]);
+      const cleanupError = cleanupResults.find((result) => result.error)?.error;
+      if (cleanupError) throw cleanupError;
+      const signOutError = signOutResults.find((result) => result.error)?.error;
+      if (signOutError) throw signOutError;
     }
   });
 });
