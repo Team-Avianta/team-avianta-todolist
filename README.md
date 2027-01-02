@@ -105,7 +105,7 @@ GitHub Actions scans repository history for secrets and runs lint/format checks 
 
 Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as GitHub repository variables. For the full authenticated E2E suite, add `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`, `E2E_SECOND_TEST_EMAIL`, and `E2E_SECOND_TEST_PASSWORD` as secrets for two distinct accounts. `E2E_BASE_URL` defaults to the Team Avianta deployment in the official repository; forks must set it to their own deployed application. Do not put credentials in workflow files.
 
-Pushes and same-repository PRs run the full authenticated suite in either the official repository or a fork when its configuration is present. Fork-originated PRs build and smoke-test the submitted app locally without account credentials; GitHub withholds secrets from those runs. Those smoke tests cover guest route protection and required login/signup fields, not authenticated behavior. Cross-user isolation remains unverified until the full two-account suite passes. Fresh-account signup still requires a disposable confirmation inbox or a staging project with confirmations disabled.
+Pushes and same-repository PRs run the full authenticated suite in either the official repository or a fork when its configuration is present. Fork-originated PRs build and smoke-test the submitted app locally with dummy Supabase configuration and no account credentials; those tests cover guest route protection and required login/signup fields, not Supabase connectivity or authenticated behavior. Cross-user isolation remains unverified until the full two-account suite passes. Fresh-account signup still requires a disposable confirmation inbox or a staging project with confirmations disabled.
 
 ## Application Usage
 

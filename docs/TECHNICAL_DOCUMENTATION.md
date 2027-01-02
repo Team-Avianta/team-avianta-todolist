@@ -186,7 +186,7 @@ The repository currently excludes .env files through its .gitignore configuratio
 
 The full live E2E job requires the repository secrets `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`, `E2E_SECOND_TEST_EMAIL`, and `E2E_SECOND_TEST_PASSWORD`. Its two accounts must resolve to distinct Supabase users. In a fork, also set `E2E_BASE_URL` to that fork's deployment and configure its Supabase project variables.
 
-Pushes and same-repository PRs can run the full suite in the official repository or a configured fork. Fork-originated PRs cannot receive repository secrets, so a separate job builds their submitted app and runs only guest-route and required-field smoke tests without credentials.
+Pushes and same-repository PRs can run the full suite in the official repository or a configured fork. Fork-originated PRs cannot receive repository secrets or configuration variables, so a separate job builds their submitted app with dummy Supabase configuration and runs only guest-route and required-field smoke tests. It does not validate Supabase connectivity or authenticated behavior.
 
 ## 10. Frontend Review Findings
 

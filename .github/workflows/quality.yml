@@ -136,8 +136,8 @@ jobs:
     timeout-minutes: 20
     env:
       E2E_BASE_URL: http://127.0.0.1:3000
-      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: fork-pr-smoke-placeholder
     steps:
       - name: Check out fork PR code
         uses: actions/checkout@v6
@@ -152,16 +152,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Require public Supabase configuration
-        shell: bash
-        run: |
-          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; do
-            if [[ -z "${!name}" ]]; then
-              echo "::error::Configure the public $name repository variable for the PR's target repository."
-              exit 1
-            fi
-          done
 
       - name: Build fork PR application
         run: npm run build
