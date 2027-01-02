@@ -10,7 +10,7 @@ The project demonstrates collaborative software development, frontend engineerin
 
 ## Project Status
 
-The application is deployed on Vercel and uses Supabase for authentication and persistent PostgreSQL data. Row Level Security policies scope list and task access to the signed-in owner.
+The application is deployed on Vercel and uses Supabase for authentication and persistent PostgreSQL data. The schema defines owner-scoped Row Level Security policies; cross-user enforcement is not considered validated until the two-account live test passes.
 
 ## Judge Quick Start
 
@@ -103,9 +103,9 @@ http://localhost:3000
 
 GitHub Actions scans repository history for secrets and runs lint/format checks on pushes and pull requests. Secret scanning uses the pinned Gitleaks CLI release and verifies its checksum, so no organization license secret is required. Live E2E tests target the deployed URL when its repository secrets and variables are configured.
 
-Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as GitHub repository variables, and `E2E_TEST_EMAIL` and `E2E_TEST_PASSWORD` as repository secrets. `E2E_BASE_URL` is optional and defaults to the deployed application URL. Do not put credentials in workflow files.
+Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as GitHub repository variables. Add `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`, `E2E_SECOND_TEST_EMAIL`, and `E2E_SECOND_TEST_PASSWORD` as repository secrets for two distinct accounts. `E2E_BASE_URL` is optional and defaults to the deployed application URL. Do not put credentials in workflow files.
 
-The live suite covers the existing test account and anonymous access. Testing fresh signup end-to-end requires a disposable confirmation inbox or a staging project with confirmations disabled; testing authenticated cross-user isolation requires a second test account.
+The live suite includes mutual read, update and delete checks for lists and items using the two accounts. The live E2E job skips fork-originated PRs because GitHub withholds repository secrets from them; it runs on trusted pushes and same-repository PRs. Cross-user isolation remains unverified until that job passes. Fresh-account signup still requires a disposable confirmation inbox or a staging project with confirmations disabled.
 
 ## Application Usage
 
@@ -124,7 +124,7 @@ After signing up or logging in, the app opens the todo workspace. Lists and task
 
 Supabase Auth is connected to the login and signup forms. Email confirmation uses `/auth/callback`, and the root `proxy.ts` refreshes sessions and redirects unauthenticated users to `/login`. Add your local and deployed app URLs (including `/auth/callback`) to the Supabase project's allowed redirect URLs.
 
-Browser and server client helpers are available under `utils/supabase/`. The app uses the `public.lists` and `public.items` tables defined in `schema.sql`; their RLS policies scope list and item access to the authenticated owner. The schema must be applied to the Supabase project before using the app.
+Browser and server client helpers are available under `utils/supabase/`. The app uses the `public.lists` and `public.items` tables defined in `schema.sql`. That schema declares owner-scoped RLS policies; cross-user enforcement remains unverified until the live two-account test passes. The schema must be applied to the Supabase project before using the app.
 
 Environment variable names are listed in `.env.example`. The ignored `.env.local` file contains local project values and should not be committed.
 
@@ -137,8 +137,9 @@ The automated live suite checks:
 - Guest route protection and anonymous API access.
 - Required fields, incorrect login credentials, duplicate signup, session persistence, and logout.
 - List and item create/read/update/delete, open counts, completion toggling, and persistence after refresh.
+- Anonymous authorization errors and mutual two-account read/update/delete isolation checks for lists and items.
 
-Successful fresh-account signup and authenticated cross-user isolation are not yet verified. They need a disposable confirmation inbox (or confirmation-disabled staging project) and a second test account, respectively.
+The two-account RLS test is implemented but has not yet been validated by a passing live E2E run. Successful fresh-account signup is also unverified; it needs a disposable confirmation inbox or confirmation-disabled staging project.
 
 ## Deployment
 
@@ -146,7 +147,7 @@ The production application is hosted on Vercel at [https://team-avianta-todolist
 
 ## Known Issues and Limitations
 
-- Authenticated cross-user isolation still requires verification with a second test account.
+- Authenticated cross-user isolation still requires a passing live E2E run with two distinct test accounts.
 - Successful signup with a fresh account still requires a disposable confirmation inbox or a confirmation-disabled staging project.
 - A demo video has not been recorded.
 
