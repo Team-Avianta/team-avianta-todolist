@@ -148,7 +148,7 @@ test.describe("live application", () => {
     await page.getByLabel("Password").fill(`${password}-incorrect`);
     await page.getByRole("button", { name: "Log In" }).click();
 
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.locator("main p[role='alert']")).toBeVisible();
     await expect(page).toHaveURL(/\/login\/?$/);
   });
 
@@ -164,7 +164,7 @@ test.describe("live application", () => {
     await page.getByLabel("Confirm password").fill(password!);
     await page.getByRole("button", { name: "Sign Up" }).click();
 
-    await expect(page.getByRole("alert")).toContainText(
+    await expect(page.locator("main p[role='alert']")).toContainText(
       "An account with this email already exists",
     );
   });
@@ -192,11 +192,11 @@ test.describe("live application", () => {
 
       await page.waitForFunction(() => {
         const error = document
-          .querySelector('[role="alert"]')
+          .querySelector("main p[role='alert']")
           ?.textContent?.trim();
         return window.location.pathname === "/" || Boolean(error);
       });
-      const loginAlert = page.getByRole("alert");
+      const loginAlert = page.locator("main p[role='alert']");
       const loginError = (await loginAlert.count())
         ? await loginAlert.textContent()
         : null;
@@ -246,14 +246,14 @@ test.describe("live application", () => {
       await checkbox.click();
       await page.waitForFunction(() => {
         const error = document
-          .querySelector('[role="alert"]')
+          .querySelector("main p[role='alert']")
           ?.textContent?.trim();
         return (
           document.body.innerText.includes("0 open · 1 completed") ||
           Boolean(error)
         );
       });
-      const toggleAlert = page.getByRole("alert");
+      const toggleAlert = page.locator("main p[role='alert']");
       const toggleError = (await toggleAlert.count())
         ? await toggleAlert.textContent()
         : null;
@@ -268,14 +268,14 @@ test.describe("live application", () => {
       await checkbox.click();
       await page.waitForFunction(() => {
         const error = document
-          .querySelector('[role="alert"]')
+          .querySelector("main p[role='alert']")
           ?.textContent?.trim();
         return (
           document.body.innerText.includes("1 open · 0 completed") ||
           Boolean(error)
         );
       });
-      const reopenAlert = page.getByRole("alert");
+      const reopenAlert = page.locator("main p[role='alert']");
       const reopenError = (await reopenAlert.count())
         ? await reopenAlert.textContent()
         : null;
