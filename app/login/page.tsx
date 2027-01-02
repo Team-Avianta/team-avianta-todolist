@@ -1,19 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { createClient } from "@/utils/supabase/client";
 
 export default function LoginPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function handleSubmit() {
+  async function handleSubmit() {
     setError("");
-    setMessage("");
 
     const cleanEmail = email.trim();
     if (!cleanEmail || !password) {
@@ -22,10 +23,29 @@ export default function LoginPage() {
     }
 
     setLoading(true);
-    // TODO (Hope): Make handleSubmit async and wire Supabase signInWithPassword here.
-    // On success: redirect to "/" and refresh. On error: call setError(authError.message).
-    setMessage("Login UI is ready — Supabase sign-in still needs to be connected.");
-    setLoading(false);
+    try {
+      const supabase = createClient();
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+
+      if (authError) {
+        setError(authError.message);
+        return;
+      }
+
+      router.replace("/");
+      router.refresh();
+    } catch (authError) {
+      setError(
+        authError instanceof Error
+          ? authError.message
+          : "Unable to log in. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -109,15 +129,6 @@ export default function LoginPage() {
                 className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
               >
                 {error}
-              </p>
-            )}
-
-            {message && (
-              <p
-                role="status"
-                className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700"
-              >
-                {message}
               </p>
             )}
 

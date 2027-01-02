@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { createClient } from "@/utils/supabase/client";
 
 export default function SignupPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -12,7 +15,7 @@ export default function SignupPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function handleSubmit() {
+  async function handleSubmit() {
     setError("");
     setMessage("");
 
@@ -33,11 +36,37 @@ export default function SignupPage() {
     }
 
     setLoading(true);
-    // TODO (Hope): Make handleSubmit async and wire Supabase signUp here.
-    // On success: show email-confirmation message or redirect to "/".
-    // On error: call setError(authError.message).
-    setMessage("Sign-up UI is ready — Supabase registration still needs to be connected.");
-    setLoading(false);
+    try {
+      const supabase = createClient();
+      const { data, error: authError } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+
+      if (authError) {
+        setError(authError.message);
+        return;
+      }
+
+      if (data.session) {
+        router.replace("/");
+        router.refresh();
+        return;
+      }
+
+      setMessage("Check your email for a confirmation link to finish signing up.");
+    } catch (authError) {
+      setError(
+        authError instanceof Error
+          ? authError.message
+          : "Unable to create your account. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

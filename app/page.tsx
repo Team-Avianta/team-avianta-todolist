@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { createClient } from "@/utils/supabase/client";
 
 type Task = {
   id: number;
@@ -16,6 +18,7 @@ type TodoList = {
 };
 
 export default function Home() {
+  const router = useRouter();
   const [lists, setLists] = useState<TodoList[]>([
     {
       id: 1,
@@ -109,9 +112,23 @@ export default function Home() {
     setEditingTask(null);
   }
 
-  function handleLogout() {
-    // TODO (Hope): Replace with `await supabase.auth.signOut()` and redirect to `/login`.
-    window.alert("Logout UI is ready — Supabase sign-out still needs to be connected.");
+  async function handleLogout() {
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signOut();
+
+      if (error) {
+        window.alert(error.message);
+        return;
+      }
+
+      router.replace("/login");
+      router.refresh();
+    } catch (error) {
+      window.alert(
+        error instanceof Error ? error.message : "Unable to log out. Please try again.",
+      );
+    }
   }
 
   const openCount = selectedList?.tasks.filter((task) => !task.done).length ?? 0;
