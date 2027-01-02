@@ -94,7 +94,11 @@ http://localhost:3000
 | npm run dev | Start development server |
 | npm run build | Create production build |
 | npm start | Start production application |
-| npm run lint | Run code quality checks |
+| npm run lint | Run ESLint |
+| npm run format | Format code and configuration files with Prettier |
+| npm run format:check | Check formatting without modifying files |
+
+GitHub Actions runs lint and formatting checks on pushes and pull requests.
 
 ## Application Usage
 

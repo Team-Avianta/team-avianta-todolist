@@ -2,9 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getSupabaseConfig } from "./env";
 
-export function createClient(
-  cookieStore: Awaited<ReturnType<typeof cookies>>,
-) {
+export function createClient(cookieStore: Awaited<ReturnType<typeof cookies>>) {
   const { url, publishableKey } = getSupabaseConfig();
 
   return createServerClient(url, publishableKey, {

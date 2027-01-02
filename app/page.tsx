@@ -115,12 +115,15 @@ export default function Home() {
         setSelectedId((currentId) =>
           loadedLists.some((list) => list.id === currentId)
             ? currentId
-            : loadedLists[0]?.id ?? null,
+            : (loadedLists[0]?.id ?? null),
         );
       } catch (error) {
         if (active) {
           setDataError(
-            getErrorMessage(error, "Unable to load your lists. Please try again."),
+            getErrorMessage(
+              error,
+              "Unable to load your lists. Please try again.",
+            ),
           );
         }
       } finally {
@@ -194,7 +197,8 @@ export default function Home() {
 
   async function deleteList() {
     if (!selectedList) return;
-    if (!window.confirm(`Delete "${selectedList.name}" and all its tasks?`)) return;
+    if (!window.confirm(`Delete "${selectedList.name}" and all its tasks?`))
+      return;
 
     setDataError(null);
     try {
@@ -253,7 +257,9 @@ export default function Home() {
   }
 
   async function toggleTask(taskId: string) {
-    const task = selectedList?.tasks.find((currentTask) => currentTask.id === taskId);
+    const task = selectedList?.tasks.find(
+      (currentTask) => currentTask.id === taskId,
+    );
     if (!task) return;
 
     const isDone = !task.done;
@@ -363,12 +369,15 @@ export default function Home() {
       router.refresh();
     } catch (error) {
       window.alert(
-        error instanceof Error ? error.message : "Unable to log out. Please try again.",
+        error instanceof Error
+          ? error.message
+          : "Unable to log out. Please try again.",
       );
     }
   }
 
-  const openCount = selectedList?.tasks.filter((task) => !task.done).length ?? 0;
+  const openCount =
+    selectedList?.tasks.filter((task) => !task.done).length ?? 0;
   const doneCount = selectedList?.tasks.filter((task) => task.done).length ?? 0;
 
   return (
@@ -438,7 +447,9 @@ export default function Home() {
           </div>
 
           <div className="mt-5 border-t pt-5">
-            <label className="block text-sm font-semibold mb-2">Create a list</label>
+            <label className="block text-sm font-semibold mb-2">
+              Create a list
+            </label>
             <input
               value={newList}
               maxLength={100}
@@ -469,7 +480,9 @@ export default function Home() {
           )}
 
           {isLoadingLists ? (
-            <p className="py-16 text-center text-slate-500">Loading your lists...</p>
+            <p className="py-16 text-center text-slate-500">
+              Loading your lists...
+            </p>
           ) : selectedList ? (
             <>
               <div className="flex flex-wrap justify-between items-start gap-3 mb-6">
@@ -481,10 +494,16 @@ export default function Home() {
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={renameList} className="border rounded-lg px-3 py-2 text-sm hover:bg-slate-50">
+                  <button
+                    onClick={renameList}
+                    className="border rounded-lg px-3 py-2 text-sm hover:bg-slate-50"
+                  >
                     Rename
                   </button>
-                  <button onClick={deleteList} className="border border-red-200 text-red-600 rounded-lg px-3 py-2 text-sm hover:bg-red-50">
+                  <button
+                    onClick={deleteList}
+                    className="border border-red-200 text-red-600 rounded-lg px-3 py-2 text-sm hover:bg-red-50"
+                  >
                     Delete
                   </button>
                 </div>
@@ -520,7 +539,10 @@ export default function Home() {
                   </p>
                 ) : (
                   selectedList.tasks.map((task) => (
-                    <div key={task.id} className="border rounded-xl p-3 flex items-center gap-3">
+                    <div
+                      key={task.id}
+                      className="border rounded-xl p-3 flex items-center gap-3"
+                    >
                       <input
                         type="checkbox"
                         checked={task.done}
@@ -541,16 +563,30 @@ export default function Home() {
                             <input
                               autoFocus
                               value={editText}
-                              onChange={(event) => setEditText(event.target.value)}
+                              onChange={(event) =>
+                                setEditText(event.target.value)
+                              }
                               className="flex-1 min-w-0 border rounded px-2 py-1"
                             />
-                            <button className="text-blue-600 text-sm font-semibold">Save</button>
-                            <button type="button" onClick={() => setEditingTask(null)} className="text-slate-500 text-sm">
+                            <button className="text-blue-600 text-sm font-semibold">
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingTask(null)}
+                              className="text-slate-500 text-sm"
+                            >
                               Cancel
                             </button>
                           </form>
                         ) : (
-                          <span className={task.done ? "line-through text-slate-400" : "text-slate-800"}>
+                          <span
+                            className={
+                              task.done
+                                ? "line-through text-slate-400"
+                                : "text-slate-800"
+                            }
+                          >
                             {task.title}
                           </span>
                         )}
@@ -567,7 +603,10 @@ export default function Home() {
                           >
                             Edit
                           </button>
-                          <button onClick={() => deleteTask(task.id)} className="text-sm text-red-600 hover:underline">
+                          <button
+                            onClick={() => deleteTask(task.id)}
+                            className="text-sm text-red-600 hover:underline"
+                          >
                             Delete
                           </button>
                         </>
@@ -580,7 +619,9 @@ export default function Home() {
           ) : (
             <div className="text-center py-16">
               <h2 className="text-xl font-bold mb-2">No lists available</h2>
-              <p className="text-slate-500">Create a new list to get started.</p>
+              <p className="text-slate-500">
+                Create a new list to get started.
+              </p>
             </div>
           )}
         </section>

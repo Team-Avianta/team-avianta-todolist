@@ -57,7 +57,9 @@ export default function SignupPage() {
         return;
       }
 
-      setMessage("Check your email for a confirmation link to finish signing up.");
+      setMessage(
+        "Check your email for a confirmation link to finish signing up.",
+      );
     } catch (authError) {
       setError(
         authError instanceof Error
@@ -85,7 +87,9 @@ export default function SignupPage() {
 
       <div className="flex-1 flex items-center justify-center p-5 md:p-8">
         <section className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
-          <h2 className="text-2xl font-bold text-slate-900">Create an account</h2>
+          <h2 className="text-2xl font-bold text-slate-900">
+            Create an account
+          </h2>
           <p className="text-sm text-slate-500 mt-1 mb-6">
             Sign up to start managing your private lists and tasks.
           </p>
