@@ -1,6 +1,6 @@
-
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 type Task = {
@@ -109,6 +109,11 @@ export default function Home() {
     setEditingTask(null);
   }
 
+  function handleLogout() {
+    // TODO (Hope): Replace with `await supabase.auth.signOut()` and redirect to `/login`.
+    window.alert("Logout UI is ready — Supabase sign-out still needs to be connected.");
+  }
+
   const openCount = selectedList?.tasks.filter((task) => !task.done).length ?? 0;
   const doneCount = selectedList?.tasks.filter((task) => task.done).length ?? 0;
 
@@ -120,9 +125,24 @@ export default function Home() {
             <h1 className="text-2xl font-bold">Team Avianta</h1>
             <p className="text-sm text-slate-300">To-Do List Workspace</p>
           </div>
-          <span className="rounded-full bg-blue-600 px-4 py-2 text-sm font-medium">
-            Warmup Project
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-blue-600 px-4 py-2 text-sm font-medium">
+              Warmup Project
+            </span>
+            <Link
+              href="/login"
+              className="rounded-lg border border-slate-700 px-3.5 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
+            >
+              Log In
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-lg bg-slate-800 border border-slate-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-700"
+            >
+              Log Out
+            </button>
+          </div>
         </div>
       </header>
 
@@ -280,4 +300,3 @@ export default function Home() {
     </main>
   );
 }
-
