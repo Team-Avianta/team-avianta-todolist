@@ -12,7 +12,7 @@ The project demonstrates collaborative software development, frontend engineerin
 
 The functional frontend prototype has been implemented using Next.js, React, TypeScript and Tailwind CSS.
 
-The application currently supports list and task management using React state. The Supabase JavaScript SDK has been added as a dependency, while authentication, persistent database storage and security integration are under development.
+The application currently supports list and task management using React state. Supabase browser and server client helpers are configured, and the Next.js proxy refreshes Supabase sessions. Authentication flows, persistent database storage and security policies are still under development.
 
 ## Implemented Features
 
@@ -44,6 +44,7 @@ The application currently supports list and task management using React state. T
 | TypeScript | 5.9.3 | Type-safe development |
 | Tailwind CSS | 4.3.3 | Styling and responsive design |
 | Supabase SDK | 2.121.0 | Backend integration |
+| `@supabase/ssr` | 0.12.7 | Supabase clients and cookie-based sessions |
 | PostgreSQL | Pending integration | Persistent database |
 | Node.js | 24 recommended | Development runtime |
 | npm | — | Dependency management |
@@ -82,6 +83,8 @@ npm ci
 npm run dev
 ```
 
+The repository includes an ignored `.env.local` with the Supabase project URL and publishable key. Supply your own values for `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` if needed; do not commit environment files.
+
 Open the following address in your browser:
 
 http://localhost:3000
@@ -110,9 +113,9 @@ Authentication and persistent storage will be available after successful backend
 
 ## Database and Authentication
 
-Supabase is the selected backend platform for user authentication and PostgreSQL database storage.
+Supabase is the selected backend platform for user authentication and PostgreSQL database storage. Browser and server client helpers are available under `utils/supabase/`; the root `proxy.ts` refreshes auth sessions and forwards updated cookies.
 
-Row Level Security will be implemented to ensure each authenticated user can only access and modify their own lists and tasks.
+The login and signup forms are not yet connected to Supabase, and Row Level Security still needs to be implemented to ensure each authenticated user can only access and modify their own lists and tasks.
 
 Environment variable names and database setup instructions will be documented after backend integration.
 
