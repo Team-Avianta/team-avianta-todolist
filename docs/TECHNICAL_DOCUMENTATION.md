@@ -168,9 +168,11 @@ The application uses:
 - Supabase email/password registration, login and logout.
 - Cookie-based session refresh through the Next.js proxy.
 - Route protection for unauthenticated users.
-- RLS policies for owner-scoped list and item access.
+- RLS policies declared in `schema.sql` for owner-scoped list and item access.
 
-The database policies prevent users from reading, creating, modifying or deleting records belonging to other users. Verify isolation with separate accounts before production deployment.
+The schema contains policies intended to restrict users to their own lists and items. Policy definitions are implementation, not evidence that the deployed database enforces them correctly. The live two-account test attempts cross-user reads, updates and deletes on both tables; consider isolation validated only after that test passes.
+
+The anonymous-access test accepts an empty RLS-filtered read or a PostgreSQL `42501` authorization denial, and requires anonymous writes to fail with that authorization code. Other database errors are test failures, not proof of access control.
 
 Supabase service-role keys, passwords and confidential credentials must never be exposed in frontend code or committed to GitHub.
 
@@ -182,17 +184,18 @@ The required variables are `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_
 
 The repository currently excludes .env files through its .gitignore configuration.
 
+The trusted live E2E job also requires the repository secrets `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`, `E2E_SECOND_TEST_EMAIL`, and `E2E_SECOND_TEST_PASSWORD`. Its two account email values must belong to distinct Supabase users. The job deliberately skips fork-originated PRs because GitHub withholds repository secrets from those runs.
+
 ## 10. Frontend Review Findings
 
 | Finding | Priority | Recommended Action |
 |---|---|---|
-| Supabase CRUD and cross-user isolation are not live-tested | Critical | Test with authenticated project accounts |
-| Default browser page title | Medium | Update application metadata |
+| Cross-user RLS behavior is not yet validated | High | Pass the live two-account list/item isolation test |
 | Input labels are not fully associated with controls | Medium | Improve accessibility |
 | Long task titles may affect narrow layouts | Medium | Test mobile layout and text wrapping |
 | Task deletion is immediate | Low | Consider confirmation or undo |
 
-The findings are based on source inspection. Potential layout and usability issues require runtime verification.
+These are validation findings, not claims that the configured policies are absent. The two-account test is implemented, but its result remains pending until it runs successfully against Supabase.
 
 ## 11. Quality Assurance Testing
 
@@ -211,8 +214,10 @@ The findings are based on source inspection. Potential layout and usability issu
 | User registration | New account is created |
 | Login | Valid user gains access |
 | Logout | Protected access is terminated |
-| User isolation | Users cannot access other users' records |
+| User isolation | Two distinct accounts cannot read, update or delete each other's lists or items |
 | Mobile responsiveness | Interface remains usable on small screens |
+
+`tests/e2e/app.spec.ts` also checks that anonymous requests fail with authorization-specific errors rather than unrelated database failures. The live E2E workflow requires credentials for two different accounts and skips fork-originated PRs because GitHub does not provide repository secrets to those runs.
 
 ## 12. Deployment Requirements
 
@@ -236,21 +241,18 @@ The final application must:
 - Outstanding task counts.
 - Responsive layout utilities.
 - Supabase Auth and cookie-based sessions.
-- Supabase list/item CRUD using the configured RLS policies.
+- Supabase list/item CRUD.
+- RLS policies in `schema.sql` intended to scope list and item access to their owner.
 
 ### Pending or Unverified
 
-- Live Supabase CRUD and user-isolation testing.
-- Production deployment.
+- Two-account live verification of cross-user RLS behavior.
+- Successful signup using a disposable confirmation inbox or confirmation-disabled staging project.
 - Runtime and cross-browser testing.
 
 ## 14. Source Review
 
-Inspected source commit: 90a80f2454aad49a53ad1032e04559661d54d433
-
-The source review confirms the functional frontend is present.
-
-Runtime, production build and security tests have not yet been independently verified.
+The deployed application has been manually exercised with one authenticated account, including session persistence after refresh and list/item operations. The live E2E suite was previously commented out because its required GitHub test-account secrets and Supabase variables were not configured. It is now enabled for trusted runs; fork-originated PRs skip it to avoid exposing credentials. Two-account RLS behavior remains unverified until the live suite passes with two distinct account credentials.
 
 ---
 
