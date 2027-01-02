@@ -65,7 +65,7 @@ jobs:
   # Live E2E tests use protected repository credentials and are not run on fork PRs.
   live-e2e:
     name: Test live application
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs:
       - secret-scan
       - lint-and-format
