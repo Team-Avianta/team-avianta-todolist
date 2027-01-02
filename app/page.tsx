@@ -40,6 +40,8 @@ export default function Home() {
   const [isLoadingLists, setIsLoadingLists] = useState(true);
   const [isCreatingList, setIsCreatingList] = useState(false);
   const [isCreatingTask, setIsCreatingTask] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [isDeletingList, setIsDeletingList] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -196,26 +198,30 @@ export default function Home() {
   }
 
   async function deleteList() {
-    if (!selectedList) return;
-    if (!window.confirm(`Delete "${selectedList.name}" and all its tasks?`))
-      return;
+    if (!selectedList || isDeletingList) return;
 
+    const listId = selectedList.id;
+    setIsDeletingList(true);
     setDataError(null);
     try {
       const { error } = await createClient()
         .from("lists")
         .delete()
-        .eq("id", selectedList.id)
+        .eq("id", listId)
         .select("id")
         .single();
 
       if (error) throw error;
 
-      const remaining = lists.filter((list) => list.id !== selectedList.id);
+      const remaining = lists.filter((list) => list.id !== listId);
       setLists(remaining);
       setSelectedId(remaining[0]?.id ?? null);
+      setIsConfirmingDelete(false);
     } catch (error) {
       setDataError(getErrorMessage(error, "Unable to delete the list."));
+      setIsConfirmingDelete(false);
+    } finally {
+      setIsDeletingList(false);
     }
   }
 
@@ -504,7 +510,7 @@ export default function Home() {
                   </button>
                   <button
                     data-testid="delete-list"
-                    onClick={deleteList}
+                    onClick={() => setIsConfirmingDelete(true)}
                     className="border border-red-200 text-red-600 rounded-lg px-3 py-2 text-sm hover:bg-red-50"
                   >
                     Delete
@@ -630,6 +636,44 @@ export default function Home() {
           )}
         </section>
       </div>
+
+      {isConfirmingDelete && selectedList && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-list-title"
+            aria-describedby="delete-list-description"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <h2 id="delete-list-title" className="text-lg font-bold">
+              Delete list?
+            </h2>
+            <p id="delete-list-description" className="mt-2 text-slate-600">
+              Delete &quot;{selectedList.name}&quot; and all its tasks? This
+              action can&apos;t be undone.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setIsConfirmingDelete(false)}
+                disabled={isDeletingList}
+                className="rounded-lg border px-4 py-2 text-sm hover:bg-slate-50 disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void deleteList()}
+                disabled={isDeletingList}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-wait disabled:opacity-60"
+              >
+                {isDeletingList ? "Deleting..." : "Delete list"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <footer className="text-center text-xs text-slate-500 pb-6 px-4">
         Team Avianta · To-Do List Web App
