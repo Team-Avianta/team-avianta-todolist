@@ -268,16 +268,38 @@ test.describe("live application", () => {
         .getByTestId("item-row")
         .filter({ hasText: itemText });
       const checkbox = refreshedItemRow.getByRole("checkbox");
+      const waitForTaskState = async (
+        expectedStatus: string,
+        operation: string,
+      ) => {
+        try {
+          await page.waitForFunction(
+            (status) => {
+              const error = document
+                .querySelector("main p[role='alert']")
+                ?.textContent?.trim();
+              return document.body.innerText.includes(status) || Boolean(error);
+            },
+            expectedStatus,
+            { timeout: 8_000 },
+          );
+        } catch (error) {
+          const taskAlert = page.locator("main p[role='alert']");
+          const taskError = (await taskAlert.count())
+            ? await taskAlert.textContent()
+            : null;
+          const isChecked = await checkbox.isChecked();
+          const failure =
+            error instanceof Error ? error.message : String(error);
+          throw new Error(
+            `${operation} did not complete; checked=${isChecked}; ` +
+              `error=${taskError ?? "none"}; ${failure}`,
+          );
+        }
+      };
+
       await checkbox.click();
-      await page.waitForFunction(() => {
-        const error = document
-          .querySelector("main p[role='alert']")
-          ?.textContent?.trim();
-        return (
-          document.body.innerText.includes("0 open · 1 completed") ||
-          Boolean(error)
-        );
-      });
+      await waitForTaskState("0 open · 1 completed", "Completing task");
       const toggleAlert = page.locator("main p[role='alert']");
       const toggleError = (await toggleAlert.count())
         ? await toggleAlert.textContent()
@@ -291,15 +313,7 @@ test.describe("live application", () => {
       ).toHaveClass(/line-through/);
 
       await checkbox.click();
-      await page.waitForFunction(() => {
-        const error = document
-          .querySelector("main p[role='alert']")
-          ?.textContent?.trim();
-        return (
-          document.body.innerText.includes("1 open · 0 completed") ||
-          Boolean(error)
-        );
-      });
+      await waitForTaskState("1 open · 0 completed", "Reopening task");
       const reopenAlert = page.locator("main p[role='alert']");
       const reopenError = (await reopenAlert.count())
         ? await reopenAlert.textContent()
