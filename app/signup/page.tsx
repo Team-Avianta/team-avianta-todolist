@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { createClient } from "@/utils/supabase/client";
 
 export default function SignupPage() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -12,7 +15,7 @@ export default function SignupPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  function handleSubmit() {
+  async function handleSubmit() {
     setError("");
     setMessage("");
 
@@ -33,11 +36,48 @@ export default function SignupPage() {
     }
 
     setLoading(true);
-    // TODO (Hope): Make handleSubmit async and wire Supabase signUp here.
-    // On success: show email-confirmation message or redirect to "/".
-    // On error: call setError(authError.message).
-    setMessage("Sign-up UI is ready — Supabase registration still needs to be connected.");
-    setLoading(false);
+    try {
+      const supabase = createClient();
+      const { data, error: authError } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+
+      if (authError) {
+        setError(
+          /already registered|already exists/i.test(authError.message)
+            ? "An account with this email already exists. Please log in."
+            : authError.message,
+        );
+        return;
+      }
+
+      if (data.user?.identities?.length === 0) {
+        setError("An account with this email already exists. Please log in.");
+        return;
+      }
+
+      if (data.session) {
+        router.replace("/");
+        router.refresh();
+        return;
+      }
+
+      setMessage(
+        "Check your email for a confirmation link to finish signing up.",
+      );
+    } catch (authError) {
+      setError(
+        authError instanceof Error
+          ? authError.message
+          : "Unable to create your account. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -56,7 +96,9 @@ export default function SignupPage() {
 
       <div className="flex-1 flex items-center justify-center p-5 md:p-8">
         <section className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
-          <h2 className="text-2xl font-bold text-slate-900">Create an account</h2>
+          <h2 className="text-2xl font-bold text-slate-900">
+            Create an account
+          </h2>
           <p className="text-sm text-slate-500 mt-1 mb-6">
             Sign up to start managing your private lists and tasks.
           </p>

@@ -12,7 +12,7 @@ The project demonstrates collaborative software development, frontend engineerin
 
 The functional frontend prototype has been implemented using Next.js, React, TypeScript and Tailwind CSS.
 
-The application currently supports list and task management using React state. The Supabase JavaScript SDK has been added as a dependency, while authentication, persistent database storage and security integration are under development.
+The application supports list and task management with Supabase persistence. Supabase Auth is connected to the login, signup and logout flows; database access is scoped by the Row Level Security policies in `schema.sql`.
 
 ## Implemented Features
 
@@ -24,16 +24,9 @@ The application currently supports list and task management using React state. T
 - Confirm list deletion.
 - Display empty-state messages.
 - Responsive mobile and desktop layout.
-
-## Features Under Development
-
-- User registration.
-- Secure login and logout.
-- Supabase authentication.
-- Persistent PostgreSQL database storage.
-- User-specific lists and tasks.
-- Row Level Security (RLS).
-- Public HTTPS deployment.
+- Supabase email/password signup, login and logout.
+- Email-confirmation callback and protected app routes.
+- Persistent list and task create, read, update and delete operations.
 
 ## Technology Stack
 
@@ -44,6 +37,7 @@ The application currently supports list and task management using React state. T
 | TypeScript | 5.9.3 | Type-safe development |
 | Tailwind CSS | 4.3.3 | Styling and responsive design |
 | Supabase SDK | 2.121.0 | Backend integration |
+| `@supabase/ssr` | 0.12.7 | Supabase clients and cookie-based sessions |
 | PostgreSQL | Pending integration | Persistent database |
 | Node.js | 24 recommended | Development runtime |
 | npm | — | Dependency management |
@@ -82,6 +76,8 @@ npm ci
 npm run dev
 ```
 
+The repository includes an ignored `.env.local` with the Supabase project URL and publishable key. Supply your own values for `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` if needed; do not commit environment files.
+
 Open the following address in your browser:
 
 http://localhost:3000
@@ -93,7 +89,16 @@ http://localhost:3000
 | npm run dev | Start development server |
 | npm run build | Create production build |
 | npm start | Start production application |
-| npm run lint | Run code quality checks |
+| npm run lint | Run ESLint |
+| npm run format | Format code and configuration files with Prettier |
+| npm run format:check | Check formatting without modifying files |
+| npm run test:e2e | Run live application tests with Playwright |
+
+GitHub Actions scans repository history for secrets and runs lint/format checks on pushes and pull requests. Live E2E tests target the deployed URL when its repository secrets and variables are configured.
+
+Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as GitHub repository variables, and `E2E_TEST_EMAIL` and `E2E_TEST_PASSWORD` as repository secrets. `E2E_BASE_URL` is optional and defaults to the deployed application URL. Do not put credentials in workflow files.
+
+The current live suite covers the existing test account and anonymous access. Testing fresh signup end-to-end requires a disposable confirmation inbox or a staging project with confirmations disabled; testing authenticated cross-user isolation requires a second test account.
 
 ## Application Usage
 
@@ -106,42 +111,35 @@ http://localhost:3000
 7. Monitor the task count.
 8. Rename or delete lists when necessary.
 
-Authentication and persistent storage will be available after successful backend integration.
+After signing up or logging in, the app opens the todo workspace. Lists and tasks load from Supabase and remain available after a refresh.
 
 ## Database and Authentication
 
-Supabase is the selected backend platform for user authentication and PostgreSQL database storage.
+Supabase Auth is connected to the login and signup forms. Email confirmation uses `/auth/callback`, and the root `proxy.ts` refreshes sessions and redirects unauthenticated users to `/login`. Add your local and deployed app URLs (including `/auth/callback`) to the Supabase project's allowed redirect URLs.
 
-Row Level Security will be implemented to ensure each authenticated user can only access and modify their own lists and tasks.
+Browser and server client helpers are available under `utils/supabase/`. The app uses the `public.lists` and `public.items` tables defined in `schema.sql`; their RLS policies scope list and item access to the authenticated owner. The schema must be applied to the Supabase project before using the app.
 
-Environment variable names and database setup instructions will be documented after backend integration.
+Environment variable names are listed in `.env.example`. The ignored `.env.local` file contains local project values and should not be committed.
 
 Confidential credentials must never be committed to GitHub.
 
 ## Testing
 
-The application will undergo:
+The automated live suite checks:
 
-- Functional testing.
-- Authentication testing.
-- Database persistence testing.
-- User data isolation testing.
-- Mobile and desktop responsiveness testing.
-- Accessibility testing.
-- Cross-browser compatibility testing.
-- Production deployment verification.
+- Guest route protection and anonymous API access.
+- Required fields, incorrect login credentials, duplicate signup, session persistence, and logout.
+- List and item create/read/update/delete, open counts, completion toggling, and persistence after refresh.
+
+Successful fresh-account signup and authenticated cross-user isolation are not yet verified. They need a disposable confirmation inbox (or confirmation-disabled staging project) and a second test account, respectively.
 
 ## Deployment
 
-Deployment status: Pending verification.
-
-A public HTTPS application URL will be provided after successful deployment and testing.
+The live test suite defaults to https://team-avianta-todolist.vercel.app. Set `E2E_BASE_URL` to target a different deployment.
 
 ## Known Issues and Limitations
 
-- Lists and tasks are currently stored in React state and reset when the page is refreshed.
-- Supabase SDK is installed, but backend connectivity is not implemented in the inspected source.
-- Authentication and database security remain pending.
+- Authenticated cross-user isolation still requires verification with a second test account.
 - The browser page title retains the default Create Next App metadata.
 - Browser compatibility, accessibility and production build require verification.
 

@@ -16,31 +16,25 @@ This document describes the application's technology stack, architecture, fronte
 | Tailwind CSS | 4.3.3 | Responsive styling |
 | Supabase SDK | 2.121.0 | Backend integration |
 | ESLint | 10.17.0 | Code quality |
-| PostgreSQL | Pending integration | Database storage |
+| PostgreSQL | Supabase | Persistent database storage |
 
 ## 3. Application Architecture
 
 ### Current Architecture
 
-The application currently uses a client-side architecture implemented through the Next.js App Router.
+The application uses the Next.js App Router with client-side Supabase queries protected by Supabase Auth and Row Level Security.
 
-User interactions update the React application state, which controls the displayed lists, tasks and completion counts.
-
-### Proposed Integrated Architecture
+### Integrated Architecture
 
 ```mermaid
 flowchart TD
     A[User Browser] --> B[Next.js Frontend]
     B --> C[Supabase Authentication]
-    B --> D[Supabase API]
-    C --> D
-    D --> E[PostgreSQL Database]
-    E --> F[Row Level Security Policies]
+    B --> D[Supabase API with user session]
+    D --> E[PostgreSQL with Row Level Security]
 ```
 
-The proposed architecture will support authenticated access and persistent storage.
-
-The actual architecture will be confirmed after backend integration.
+The application loads lists and items from Supabase and persists create, update and delete operations. RLS policies scope data access to the authenticated user.
 
 ## 4. Project Structure
 
@@ -51,6 +45,9 @@ team-avianta-todolist/
 │   ├── layout.tsx
 │   ├── globals.css
 │   └── favicon.ico
+├── utils/supabase/
+├── proxy.ts
+├── schema.sql
 ├── public/
 ├── docs/
 │   ├── TECHNICAL_DOCUMENTATION.md
@@ -117,7 +114,7 @@ The application uses React's useState hook to manage:
 - New task titles.
 - Task editing state.
 
-Application data currently exists in memory and resets when the page is refreshed.
+React state mirrors the data loaded from Supabase. The database is the source of truth, so data is restored after a page refresh.
 
 ### 6.4 Input Validation
 
@@ -129,11 +126,11 @@ The interface uses Tailwind CSS responsive utilities to support mobile and deskt
 
 Actual browser and device testing remains necessary.
 
-## 7. Proposed Database Structure
+## 7. Supabase Database Structure
 
 ### Users
 
-User identities will be managed through Supabase Authentication.
+User identities are managed through Supabase Authentication.
 
 ### Lists Table
 
@@ -144,14 +141,14 @@ User identities will be managed through Supabase Authentication.
 | name | Text | List name |
 | created_at | Timestamp | Creation date |
 
-### Tasks Table
+### Items Table
 
 | Field | Suggested Type | Description |
 |---|---|---|
 | id | UUID | Unique task identifier |
 | list_id | UUID | Associated list |
-| title | Text | Task description |
-| completed | Boolean | Completion status |
+| body | Text | Task description |
+| is_done | Boolean | Completion status |
 | created_at | Timestamp | Creation date |
 
 ### Proposed Entity Relationship
@@ -162,29 +159,26 @@ erDiagram
     LISTS ||--o{ TASKS : contains
 ```
 
-The proposed database fields and relationships must be reconciled with the actual Supabase schema before final submission.
+The schema and RLS policies are defined in `schema.sql`; apply that file to the Supabase project before running the application.
 
 ## 8. Authentication and Security
 
-The backend will implement:
+The application uses:
 
-- Secure user registration.
-- User login.
-- User logout.
-- Authenticated session management.
-- Protected user data.
-- Row Level Security policies.
-- Ownership verification for list and task operations.
+- Supabase email/password registration, login and logout.
+- Cookie-based session refresh through the Next.js proxy.
+- Route protection for unauthenticated users.
+- RLS policies for owner-scoped list and item access.
 
-Database policies must prevent users from reading, creating, modifying or deleting records belonging to other users.
+The database policies prevent users from reading, creating, modifying or deleting records belonging to other users. Verify isolation with separate accounts before production deployment.
 
 Supabase service-role keys, passwords and confidential credentials must never be exposed in frontend code or committed to GitHub.
 
 ## 9. Environment Configuration
 
-Local environment settings should be stored in an ignored environment file such as .env.local.
+Local environment settings are stored in the ignored `.env.local` file.
 
-The actual required environment variables will be documented after integration.
+The required variables are `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; `.env.example` documents their names.
 
 The repository currently excludes .env files through its .gitignore configuration.
 
@@ -192,9 +186,7 @@ The repository currently excludes .env files through its .gitignore configuratio
 
 | Finding | Priority | Recommended Action |
 |---|---|---|
-| Data resets after page refresh | Critical | Implement persistent database storage |
-| Authentication unavailable | Critical | Integrate Supabase Authentication |
-| User data isolation unavailable | Critical | Implement and verify RLS |
+| Supabase CRUD and cross-user isolation are not live-tested | Critical | Test with authenticated project accounts |
 | Default browser page title | Medium | Update application metadata |
 | Input labels are not fully associated with controls | Medium | Improve accessibility |
 | Long task titles may affect narrow layouts | Medium | Test mobile layout and text wrapping |
@@ -215,7 +207,7 @@ The findings are based on source inspection. Potential layout and usability issu
 | Reopen task | Task returns to outstanding status |
 | Task count | Counts update accurately |
 | Empty input | Invalid input is rejected |
-| Refresh application | Data persists after backend integration |
+| Refresh application | Lists and items reload from Supabase |
 | User registration | New account is created |
 | Login | Valid user gains access |
 | Logout | Protected access is terminated |
@@ -243,14 +235,12 @@ The final application must:
 - Task completion tracking.
 - Outstanding task counts.
 - Responsive layout utilities.
-- Supabase SDK dependency.
+- Supabase Auth and cookie-based sessions.
+- Supabase list/item CRUD using the configured RLS policies.
 
 ### Pending or Unverified
 
-- Supabase backend connectivity.
-- Authentication.
-- Persistent database storage.
-- Row Level Security.
+- Live Supabase CRUD and user-isolation testing.
 - Production deployment.
 - Runtime and cross-browser testing.
 
