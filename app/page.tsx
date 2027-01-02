@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 
 type Task = {
@@ -19,6 +19,7 @@ type TodoList = {
 
 export default function Home() {
   const router = useRouter();
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [lists, setLists] = useState<TodoList[]>([
     {
       id: 1,
@@ -36,6 +37,17 @@ export default function Home() {
   const [newTask, setNewTask] = useState("");
   const [editingTask, setEditingTask] = useState<number | null>(null);
   const [editText, setEditText] = useState("");
+
+  useEffect(() => {
+    const supabase = createClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(Boolean(session?.user));
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   const selectedList = lists.find((list) => list.id === selectedId);
 
@@ -146,19 +158,31 @@ export default function Home() {
             <span className="rounded-full bg-blue-600 px-4 py-2 text-sm font-medium">
               Warmup Project
             </span>
-            <Link
-              href="/login"
-              className="rounded-lg border border-slate-700 px-3.5 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
-            >
-              Log In
-            </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-lg bg-slate-800 border border-slate-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-700"
-            >
-              Log Out
-            </button>
+            {isAuthenticated === false && (
+              <>
+                <Link
+                  href="/login"
+                  className="rounded-lg border border-slate-700 px-3.5 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
+                >
+                  Log In
+                </Link>
+                <Link
+                  href="/signup"
+                  className="rounded-lg border border-slate-700 px-3.5 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
+                >
+                  Sign Up
+                </Link>
+              </>
+            )}
+            {isAuthenticated === true && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="rounded-lg bg-slate-800 border border-slate-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-700"
+              >
+                Log Out
+              </button>
+            )}
           </div>
         </div>
       </header>
