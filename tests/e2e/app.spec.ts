@@ -264,9 +264,9 @@ test.describe("live application", () => {
       await expect(page.getByRole("heading", { name: listName })).toBeVisible();
       await expect(page.getByText(itemText, { exact: true })).toBeVisible();
 
-      const refreshedItemRow = page
-        .getByTestId("item-row")
-        .filter({ hasText: itemText });
+      const refreshedItemRow = page.getByTestId("item-row").filter({
+        has: page.getByRole("checkbox", { name: new RegExp(itemText) }),
+      });
       const checkbox = refreshedItemRow.getByRole("checkbox");
       const waitForTaskState = async (
         expectedStatus: string,
@@ -326,9 +326,11 @@ test.describe("live application", () => {
       ).not.toHaveClass(/line-through/);
 
       await refreshedItemRow.getByRole("button", { name: "Edit" }).click();
-      await refreshedItemRow
-        .locator('input:not([type="checkbox"])')
-        .fill(editedItemText);
+      const editInput = refreshedItemRow.locator(
+        'input:not([type="checkbox"])',
+      );
+      await expect(editInput).toBeEditable();
+      await editInput.fill(editedItemText, { timeout: 5_000 });
       await refreshedItemRow.getByRole("button", { name: "Save" }).click();
       await expect(
         page.getByText(editedItemText, { exact: true }),
